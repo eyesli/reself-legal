@@ -31,14 +31,14 @@ struct HomeView: View {
         NavigationStack {
             ZStack {
                 Color.backgroundDark.ignoresSafeArea()
-                homeContent
+                VStack(spacing: 0) {
+                    topSegmentBar
+                    homeContent
+                }
             }
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(.hidden, for: .navigationBar)
-            .safeAreaInset(edge: .top, spacing: 0) {
-                topSegmentBar
-            }
             .animation(.easeInOut(duration: 0.2), value: selectedSegment)
         }
         .sheet(isPresented: $showRelapseSheet) {
@@ -68,7 +68,7 @@ struct HomeView: View {
         .onReceive(timer) { _ in
             currentTime = Date()
         }
-        .onChange(of: appState.appMode) { mode in
+        .onChange(of: appState.appMode) { _, mode in
             if mode == .standard, selectedSegment != .home {
                 selectedSegment = .home
             }
@@ -164,9 +164,12 @@ struct HomeView: View {
             notificationButton
         }
         .padding(.horizontal, 16)
-        .padding(.top, 4)
-        .padding(.bottom, 10)
-        .background(Color.backgroundDark)
+        .padding(.bottom, 12)
+        .safeAreaPadding(.top, 8)
+        .background(
+            Color.backgroundDark
+                .ignoresSafeArea(edges: .top)
+        )
         .overlay(alignment: .bottom) {
             Rectangle()
                 .fill(Color.adaptive(light: "000000", dark: "FFFFFF").opacity(0.06))

@@ -58,6 +58,7 @@ struct AchievementsView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 8)
             }
+            .safeAreaPadding(.top, 8)
             .scrollBounceBehavior(.basedOnSize, axes: .vertical)
             .background(Color.backgroundDark)
             .navigationTitle("成就")

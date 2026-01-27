@@ -33,7 +33,7 @@ struct ContentView: View {
         }
         .animation(.easeInOut(duration: 0.28), value: appState.appMode)
         .tint(appState.themeColor.color)
-        .onChange(of: appState.appMode) { mode in
+        .onChange(of: appState.appMode) { _, mode in
             if mode == .standard {
                 appState.selectedTab = .home
                 selectedRecordsTab = .journal

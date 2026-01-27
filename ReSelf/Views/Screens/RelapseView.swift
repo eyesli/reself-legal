@@ -20,14 +20,14 @@ struct RelapseView: View {
         NavigationStack {
             ZStack {
                 Color.backgroundDark.ignoresSafeArea()
-                relapseContent
+                VStack(spacing: 0) {
+                    relapseTopBar
+                    relapseContent
+                }
             }
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(.hidden, for: .navigationBar)
-            .safeAreaInset(edge: .top, spacing: 0) {
-                relapseTopBar
-            }
         }
         .sheet(isPresented: $showRecordSheet) {
             RelapseRecordSheet(isPresented: $showRecordSheet) { relapse in
@@ -91,9 +91,12 @@ struct RelapseView: View {
             timeRangePicker
         }
         .padding(.horizontal, 16)
-        .padding(.top, 6)
         .padding(.bottom, 10)
-        .background(Color.backgroundDark)
+        .safeAreaPadding(.top, 8)
+        .background(
+            Color.backgroundDark
+                .ignoresSafeArea(edges: .top)
+        )
         .overlay(alignment: .bottom) {
             Rectangle()
                 .fill(Color.adaptive(light: "000000", dark: "FFFFFF").opacity(0.06))
@@ -110,7 +113,7 @@ struct RelapseView: View {
         }
         .pickerStyle(.segmented)
     }
-    
+
     private var filteredRelapses: [Relapse] {
         let startDate: Date
         switch selectedTimeRange {

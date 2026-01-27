@@ -54,11 +54,10 @@ struct NotificationsView: View {
     }
 
     private func markAllAsRead() {
-        withAnimation(.easeInOut(duration: 0.2)) {
-            items = items.map { item in
-                var updated = item
-                updated.isUnread = false
-                return updated
+        let transaction = Transaction(animation: nil)
+        withTransaction(transaction) {
+            for index in items.indices {
+                items[index].isUnread = false
             }
         }
         HapticService.shared.success()

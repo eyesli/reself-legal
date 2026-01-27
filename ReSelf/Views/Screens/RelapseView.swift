@@ -18,54 +18,15 @@ struct RelapseView: View {
     
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 24) {
-                    // 时间范围选择
-                    Picker("时间范围", selection: $selectedTimeRange) {
-                        ForEach(TimeRange.allCases, id: \.self) { range in
-                            Text(range.title).tag(range)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .padding(.horizontal)
-                    
-                    // 统计概览
-                    StatisticsOverviewCard(relapses: filteredRelapses)
-                        .padding(.horizontal)
-                    
-                    // 趋势图表
-                    TrendChartCard(relapses: filteredRelapses, timeRange: selectedTimeRange)
-                        .padding(.horizontal)
-                    
-                    // 触发因素分析
-                    TriggerAnalysisCard(relapses: filteredRelapses)
-                        .padding(.horizontal)
-                    
-                    // 情绪分析
-                    EmotionAnalysisCard(relapses: filteredRelapses)
-                        .padding(.horizontal)
-                    
-                    // 时段分布
-                    TimeDistributionCard(relapses: filteredRelapses)
-                        .padding(.horizontal)
-                    
-                    // 历史记录列表
-                    RelapseHistoryCard(relapses: filteredRelapses)
-                        .padding(.horizontal)
-                    
-                    Spacer(minLength: 100)
-                }
-                .padding(.top)
+            ZStack {
+                Color.backgroundDark.ignoresSafeArea()
+                relapseContent
             }
-            .background(Color.backgroundDark)
-            .navigationTitle("复发分析")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(action: { showRecordSheet = true }) {
-                        Image(systemName: "plus.circle.fill")
-                            .foregroundColor(.primaryCyan)
-                    }
-                }
+            .navigationTitle("")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.hidden, for: .navigationBar)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                relapseTopBar
             }
         }
         .sheet(isPresented: $showRecordSheet) {
@@ -73,6 +34,81 @@ struct RelapseView: View {
                 modelContext.insert(relapse)
             }
         }
+    }
+
+    private var relapseContent: some View {
+        ScrollView {
+            VStack(spacing: 24) {
+                // 统计概览
+                StatisticsOverviewCard(relapses: filteredRelapses)
+                    .padding(.horizontal)
+                
+                // 趋势图表
+                TrendChartCard(relapses: filteredRelapses, timeRange: selectedTimeRange)
+                    .padding(.horizontal)
+                
+                // 触发因素分析
+                TriggerAnalysisCard(relapses: filteredRelapses)
+                    .padding(.horizontal)
+                
+                // 情绪分析
+                EmotionAnalysisCard(relapses: filteredRelapses)
+                    .padding(.horizontal)
+                
+                // 时段分布
+                TimeDistributionCard(relapses: filteredRelapses)
+                    .padding(.horizontal)
+                
+                // 历史记录列表
+                RelapseHistoryCard(relapses: filteredRelapses)
+                    .padding(.horizontal)
+                
+                Spacer(minLength: 100)
+            }
+            .padding(.top, 12)
+            .padding(.bottom, 24)
+        }
+        .scrollBounceBehavior(.basedOnSize, axes: .vertical)
+    }
+
+    private var relapseTopBar: some View {
+        VStack(spacing: 12) {
+            HStack(spacing: 12) {
+                Text("复发分析")
+                    .font(.headline.weight(.semibold))
+                    .foregroundColor(.textPrimary)
+                
+                Spacer(minLength: 0)
+                
+                Button(action: { showRecordSheet = true }) {
+                    Image(systemName: "plus.circle.fill")
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundColor(.primaryCyan)
+                }
+                .buttonStyle(.plain)
+            }
+            
+            timeRangePicker
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 6)
+        .padding(.bottom, 10)
+        .background(Color.backgroundDark)
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(Color.adaptive(light: "000000", dark: "FFFFFF").opacity(0.06))
+                .frame(height: 1)
+                .padding(.horizontal, 16)
+        }
+    }
+
+    private var timeRangePicker: some View {
+        Picker("时间范围", selection: $selectedTimeRange) {
+            ForEach(TimeRange.allCases, id: \.self) { range in
+                Text(range.title).tag(range)
+            }
+        }
+        .pickerStyle(.segmented)
     }
     
     private var filteredRelapses: [Relapse] {

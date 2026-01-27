@@ -11,146 +11,36 @@ struct PersonalCenterView: View {
     @EnvironmentObject var appState: AppState
     @State private var showExportAlert = false
     @State private var showResetAlert = false
-    @State private var showAbout = false
+    private let dividerInset: CGFloat = 52
     
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    ProfileHeaderCard(
-                        currentStreak: appState.currentStreak,
-                        bestStreak: appState.bestStreak,
-                        themeColor: appState.themeColor.color
-                    )
-                    .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 8, trailing: 16))
-                    .listRowBackground(Color.clear)
-                }
+            ZStack {
+                Color.backgroundDark.ignoresSafeArea()
                 
-                // 隐私与安全
-                Section {
-                    // 生物识别
-                    Toggle(isOn: $appState.isBiometricEnabled) {
-                        SettingRow(
-                            icon: BiometricService.shared.biometricIcon,
-                            title: BiometricService.shared.biometricTypeName,
-                            subtitle: "使用生物识别解锁应用"
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(spacing: 18) {
+                        ProfileHeaderCard(
+                            currentStreak: appState.currentStreak,
+                            bestStreak: appState.bestStreak,
+                            themeColor: appState.themeColor.color
                         )
+                        .padding(.top, 8)
+                        
+                        privacyCard
+                        notificationCard
+                        appearanceCard
+                        dataCard
+                        aboutCard
                     }
-                    .tint(.primaryCyan)
-                    .disabled(!BiometricService.shared.isBiometricAvailable)
-                    
-                    // 应用图标
-                    NavigationLink {
-                        AppIconSettingsView()
-                    } label: {
-                        SettingRow(
-                            icon: "app.fill",
-                            title: "应用图标",
-                            subtitle: appState.appIconStyle.displayName
-                        )
-                    }
-                } header: {
-                    Text("隐私与安全")
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 40)
                 }
-                .listRowBackground(Color.backgroundCard)
-                
-                // 通知
-                Section {
-                    Toggle(isOn: $appState.isDailyReminderEnabled) {
-                        SettingRow(
-                            icon: "bell.fill",
-                            title: "每日提醒",
-                            subtitle: "提醒你记录想法和感受"
-                        )
-                    }
-                    .tint(.primaryCyan)
-                    
-                    if appState.isDailyReminderEnabled {
-                        DatePicker(
-                            "提醒时间",
-                            selection: $appState.dailyReminderTime,
-                            displayedComponents: .hourAndMinute
-                        )
-                    }
-                } header: {
-                    Text("通知")
-                }
-                .listRowBackground(Color.backgroundCard)
-                
-                // 外观
-                Section {
-                    NavigationLink {
-                        ThemeSettingsView()
-                    } label: {
-                        SettingRow(
-                            icon: "paintpalette.fill",
-                            title: "主题颜色",
-                            subtitle: appState.themeColor.displayName
-                        )
-                    }
-                } header: {
-                    Text("外观")
-                }
-                .listRowBackground(Color.backgroundCard)
-                
-                // 数据
-                Section {
-                    Button(action: exportData) {
-                        SettingRow(
-                            icon: "square.and.arrow.up.fill",
-                            title: "导出数据",
-                            subtitle: "导出所有记录为 JSON 文件"
-                        )
-                    }
-                    
-                    Button(action: { showResetAlert = true }) {
-                        SettingRow(
-                            icon: "trash.fill",
-                            title: "重置所有数据",
-                            subtitle: "删除所有记录和设置",
-                            isDestructive: true
-                        )
-                    }
-                } header: {
-                    Text("数据")
-                }
-                .listRowBackground(Color.backgroundCard)
-                
-                // 关于
-                Section {
-                    NavigationLink {
-                        AboutView()
-                    } label: {
-                        SettingRow(
-                            icon: "info.circle.fill",
-                            title: "关于 ReSelf",
-                            subtitle: "版本 1.0.0"
-                        )
-                    }
-                    
-                    Link(destination: URL(string: "https://example.com/privacy")!) {
-                        SettingRow(
-                            icon: "hand.raised.fill",
-                            title: "隐私政策",
-                            subtitle: nil
-                        )
-                    }
-                    
-                    Link(destination: URL(string: "https://example.com/terms")!) {
-                        SettingRow(
-                            icon: "doc.text.fill",
-                            title: "使用条款",
-                            subtitle: nil
-                        )
-                    }
-                } header: {
-                    Text("关于")
-                }
-                .listRowBackground(Color.backgroundCard)
+                .scrollBounceBehavior(.basedOnSize, axes: .vertical)
             }
-            .scrollContentBackground(.hidden)
-            .background(Color.backgroundDark)
-            .navigationTitle("个人中心")
+            .navigationTitle("")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.hidden, for: .navigationBar)
         }
         .alert("导出成功", isPresented: $showExportAlert) {
             Button("好的", role: .cancel) {}
@@ -164,6 +54,143 @@ struct PersonalCenterView: View {
             }
         } message: {
             Text("此操作将删除所有数据，且无法恢复。确定要继续吗？")
+        }
+    }
+
+    // MARK: - Cards
+
+    private var privacyCard: some View {
+        SettingsCard {
+            ToggleMenuRow(
+                icon: BiometricService.shared.biometricIcon,
+                title: BiometricService.shared.biometricTypeName,
+                subtitle: "使用生物识别解锁应用",
+                isOn: $appState.isBiometricEnabled,
+                tint: appState.themeColor.color,
+                isEnabled: BiometricService.shared.isBiometricAvailable
+            )
+
+            Divider()
+                .padding(.leading, dividerInset)
+
+            NavigationLink {
+                AppIconSettingsView()
+                    .toolbar(.visible, for: .navigationBar)
+            } label: {
+                NavigationMenuRow(
+                    icon: "app.fill",
+                    title: "应用图标",
+                    subtitle: appState.appIconStyle.displayName
+                )
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private var notificationCard: some View {
+        SettingsCard {
+            ToggleMenuRow(
+                icon: "bell.fill",
+                title: "每日提醒",
+                subtitle: "提醒你记录想法和感受",
+                isOn: $appState.isDailyReminderEnabled,
+                tint: appState.themeColor.color
+            )
+
+            if appState.isDailyReminderEnabled {
+                Divider()
+                    .padding(.leading, dividerInset)
+
+                CompactDatePickerRow(
+                    title: "提醒时间",
+                    selection: $appState.dailyReminderTime,
+                    tint: appState.themeColor.color
+                )
+            }
+        }
+    }
+
+    private var appearanceCard: some View {
+        SettingsCard {
+            NavigationLink {
+                ThemeSettingsView()
+                    .toolbar(.visible, for: .navigationBar)
+            } label: {
+                NavigationMenuRow(
+                    icon: "paintpalette.fill",
+                    title: "主题颜色",
+                    subtitle: appState.themeColor.displayName
+                )
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private var dataCard: some View {
+        SettingsCard {
+            Button(action: exportData) {
+                ActionMenuRow(
+                    icon: "square.and.arrow.up.fill",
+                    title: "导出数据",
+                    subtitle: "导出所有记录为 JSON 文件"
+                )
+            }
+            .buttonStyle(.plain)
+
+            Divider()
+                .padding(.leading, dividerInset)
+
+            Button(action: { showResetAlert = true }) {
+                ActionMenuRow(
+                    icon: "trash.fill",
+                    title: "重置所有数据",
+                    subtitle: "删除所有记录和设置",
+                    isDestructive: true
+                )
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private var aboutCard: some View {
+        SettingsCard {
+            NavigationLink {
+                AboutView()
+                    .toolbar(.visible, for: .navigationBar)
+            } label: {
+                NavigationMenuRow(
+                    icon: "info.circle.fill",
+                    title: "关于 ReSelf",
+                    subtitle: "版本 1.0.0"
+                )
+            }
+            .buttonStyle(.plain)
+
+            Divider()
+                .padding(.leading, dividerInset)
+
+            Link(destination: URL(string: "https://example.com/privacy")!) {
+                ActionMenuRow(
+                    icon: "hand.raised.fill",
+                    title: "隐私政策",
+                    subtitle: nil,
+                    trailingIcon: "arrow.up.right"
+                )
+            }
+            .buttonStyle(.plain)
+
+            Divider()
+                .padding(.leading, dividerInset)
+
+            Link(destination: URL(string: "https://example.com/terms")!) {
+                ActionMenuRow(
+                    icon: "doc.text.fill",
+                    title: "使用条款",
+                    subtitle: nil,
+                    trailingIcon: "arrow.up.right"
+                )
+            }
+            .buttonStyle(.plain)
         }
     }
     
@@ -186,15 +213,15 @@ private struct ProfileHeaderCard: View {
     let themeColor: Color
     
     var body: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: 16) {
             HStack(spacing: 16) {
                 ZStack {
                     Circle()
-                        .fill(themeColor.opacity(0.2))
-                        .frame(width: 64, height: 64)
+                        .fill(themeColor.opacity(0.18))
+                        .frame(width: 68, height: 68)
                     
                     Image(systemName: "person.crop.circle.fill")
-                        .font(.system(size: 34))
+                        .font(.system(size: 36))
                         .foregroundColor(themeColor)
                 }
                 
@@ -227,12 +254,9 @@ private struct ProfileHeaderCard: View {
         }
         .padding(22)
         .background(
-            RoundedRectangle(cornerRadius: 24)
+            RoundedRectangle(cornerRadius: 26)
                 .fill(Color.backgroundCard)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 24)
-                        .stroke(themeColor.opacity(0.28), lineWidth: 1)
-                )
+                .shadow(color: Color.black.opacity(0.05), radius: 20, x: 0, y: 10)
         )
     }
 }
@@ -258,11 +282,124 @@ private struct ProfileStatBadge: View {
         .background(
             RoundedRectangle(cornerRadius: 16)
                 .fill(color.opacity(0.16))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16)
-                        .stroke(color.opacity(0.24), lineWidth: 1)
-                )
         )
+    }
+}
+
+// MARK: - Settings Cards
+
+private struct SettingsCard<Content: View>: View {
+    private let content: Content
+
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            content
+        }
+        .background(
+            RoundedRectangle(cornerRadius: 20)
+                .fill(Color.backgroundCard)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 20))
+        .shadow(color: Color.black.opacity(0.05), radius: 18, x: 0, y: 10)
+    }
+}
+
+private struct NavigationMenuRow: View {
+    let icon: String
+    let title: String
+    let subtitle: String?
+    
+    var body: some View {
+        HStack(spacing: 12) {
+            SettingRow(icon: icon, title: title, subtitle: subtitle)
+            
+            Spacer()
+            
+            Image(systemName: "chevron.right")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundColor(.textMuted)
+        }
+        .padding(16)
+        .contentShape(Rectangle())
+    }
+}
+
+private struct ActionMenuRow: View {
+    let icon: String
+    let title: String
+    let subtitle: String?
+    var isDestructive: Bool = false
+    var trailingIcon: String? = nil
+    
+    var body: some View {
+        HStack(spacing: 12) {
+            SettingRow(icon: icon, title: title, subtitle: subtitle, isDestructive: isDestructive)
+            
+            Spacer()
+            
+            if let trailingIcon {
+                Image(systemName: trailingIcon)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(.textMuted)
+            }
+        }
+        .padding(16)
+        .contentShape(Rectangle())
+    }
+}
+
+private struct ToggleMenuRow: View {
+    let icon: String
+    let title: String
+    let subtitle: String?
+    @Binding var isOn: Bool
+    let tint: Color
+    var isEnabled: Bool = true
+    
+    var body: some View {
+        HStack(spacing: 12) {
+            SettingRow(icon: icon, title: title, subtitle: subtitle)
+            
+            Spacer()
+            
+            Toggle("", isOn: $isOn)
+                .labelsHidden()
+                .tint(tint)
+        }
+        .padding(16)
+        .opacity(isEnabled ? 1 : 0.6)
+        .disabled(!isEnabled)
+        .contentShape(Rectangle())
+    }
+}
+
+private struct CompactDatePickerRow: View {
+    let title: String
+    @Binding var selection: Date
+    let tint: Color
+    
+    var body: some View {
+        HStack {
+            Text(title)
+                .font(.subheadline)
+                .foregroundColor(.textPrimary)
+            
+            Spacer()
+            
+            DatePicker(
+                "",
+                selection: $selection,
+                displayedComponents: .hourAndMinute
+            )
+            .labelsHidden()
+            .datePickerStyle(.compact)
+            .tint(tint)
+        }
+        .padding(16)
     }
 }
 
@@ -278,7 +415,7 @@ struct SettingRow: View {
         HStack(spacing: 12) {
             Image(systemName: icon)
                 .font(.title3)
-                .foregroundColor(isDestructive ? .error : .primaryCyan)
+                .foregroundColor(isDestructive ? .error : .textPrimary)
                 .frame(width: 28)
             
             VStack(alignment: .leading, spacing: 2) {
@@ -344,6 +481,7 @@ struct AppIconSettingsView: View {
         .background(Color.backgroundDark)
         .navigationTitle("应用图标")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
     }
 }
 
@@ -381,6 +519,7 @@ struct ThemeSettingsView: View {
         .background(Color.backgroundDark)
         .navigationTitle("主题颜色")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
     }
 }
 
@@ -439,6 +578,7 @@ struct AboutView: View {
         .background(Color.backgroundDark)
         .navigationTitle("关于")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
     }
 }
 

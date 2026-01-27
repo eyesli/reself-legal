@@ -71,32 +71,32 @@ extension Color {
 
 extension Color {
     // 主色调
-    static let primaryCyan = Color.adaptive(light: "7BCB4D", dark: "9FE870")
-    static let primaryGreen = Color.adaptive(light: "5FB533", dark: "7BCB4D")
-    static let primaryAmber = Color.adaptive(light: "F59E0B", dark: "FFB54D")
+    static let primaryCyan = Color.adaptive(light: "56AB91", dark: "6FC1A8")
+    static let primaryGreen = Color.adaptive(light: "358F80", dark: "4FA698")
+    static let primaryAmber = Color.adaptive(light: "D4A373", dark: "E0B98E")
     
     // 背景色
-    static let backgroundDark = Color.adaptive(light: "F6F7F3", dark: "0B1020")
-    static let backgroundCard = Color.adaptive(light: "FFFFFF", dark: "111933")
-    static let backgroundSecondary = Color.adaptive(light: "EEF2E8", dark: "172244")
+    static let backgroundDark = Color.adaptive(light: "FAFAF9", dark: "0F1716")
+    static let backgroundCard = Color.adaptive(light: "FFFFFF", dark: "1A2625")
+    static let backgroundSecondary = Color.adaptive(light: "F2F4F3", dark: "233330")
     
     // 文字色
-    static let textPrimary = Color.adaptive(light: "0B0F14", dark: "F7F9FC")
-    static let textSecondary = Color.adaptive(light: "3C424C", dark: "C7D2E1")
-    static let textMuted = Color.adaptive(light: "7A808A", dark: "8A96AD")
+    static let textPrimary = Color.adaptive(light: "2A332E", dark: "E8ECEB")
+    static let textSecondary = Color.adaptive(light: "6B7A75", dark: "9CA8A5")
+    static let textMuted = Color.adaptive(light: "8A9894", dark: "7F8C88")
     
     // 强对比色（用于亮色按钮上的文字等）
     static let inkDark = Color(hex: "0B0E1A")
     
     // 状态色
-    static let success = Color.adaptive(light: "7BCB4D", dark: "9FE870")
-    static let warning = Color.adaptive(light: "F59E0B", dark: "FFB54D")
-    static let error = Color.adaptive(light: "DC2626", dark: "EF4444")
-    static let info = Color.adaptive(light: "2563EB", dark: "60A5FA")
+    static let success = Color.adaptive(light: "56AB91", dark: "6FC1A8")
+    static let warning = Color.adaptive(light: "D4A373", dark: "E0B98E")
+    static let error = Color.adaptive(light: "D1433F", dark: "E55A50")
+    static let info = Color.adaptive(light: "4C6FFF", dark: "7B8DFF")
     
     // 渐变色
-    static let gradientStart = Color.adaptive(light: "7BCB4D", dark: "9FE870")
-    static let gradientEnd = Color.adaptive(light: "5FB533", dark: "7BCB4D")
+    static let gradientStart = Color.adaptive(light: "56AB91", dark: "6FC1A8")
+    static let gradientEnd = Color.adaptive(light: "358F80", dark: "4FA698")
     
     // 成就颜色
     static let bronze = Color(hex: "CD7F32")
@@ -116,6 +116,18 @@ extension LinearGradient {
     
     static let warmGradient = LinearGradient(
         colors: [Color.primaryAmber, Color(hex: "FDCB6E")],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+    )
+
+    static let etherealGradient = LinearGradient(
+        colors: [Color.primaryCyan, Color.primaryGreen],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+    )
+
+    static let goldGradient = LinearGradient(
+        colors: [Color.primaryAmber, Color.adaptive(light: "BC8A5F", dark: "C99667")],
         startPoint: .topLeading,
         endPoint: .bottomTrailing
     )

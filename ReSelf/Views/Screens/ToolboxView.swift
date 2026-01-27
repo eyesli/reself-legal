@@ -18,7 +18,7 @@ struct ToolboxView: View {
     var body: some View {
         NavigationStack {
             ScrollView(.vertical, showsIndicators: false) {
-                VStack(spacing: 20) {
+                VStack(spacing: 16) {
                     // 紧急提示
                     EmergencyBanner()
                         .padding(.horizontal)
@@ -82,8 +82,8 @@ struct ToolboxView: View {
                     RecommendedActivitiesCard()
                         .padding(.horizontal)
                 }
-                .padding(.top, 12)
-                .padding(.bottom, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 8)
             }
             .scrollBounceBehavior(.basedOnSize, axes: .vertical)
             .background(Color.backgroundDark)

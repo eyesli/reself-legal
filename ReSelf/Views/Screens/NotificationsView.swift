@@ -10,6 +10,10 @@ import SwiftUI
 struct NotificationsView: View {
     @EnvironmentObject var appState: AppState
     @State private var items: [NotificationItem] = NotificationItem.samples
+
+    private var unreadCount: Int {
+        items.filter(\.isUnread).count
+    }
     
     var body: some View {
         List {
@@ -30,6 +34,35 @@ struct NotificationsView: View {
         .background(Color.backgroundDark)
         .navigationTitle("消息通知")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("全部已读") {
+                    markAllAsRead()
+                }
+                .font(.subheadline.weight(.semibold))
+                .foregroundColor(.textPrimary)
+                .disabled(unreadCount == 0)
+            }
+        }
+        .onAppear {
+            syncUnreadCount()
+        }
+    }
+
+    private func syncUnreadCount() {
+        appState.syncUnreadNotificationCount(unreadCount)
+    }
+
+    private func markAllAsRead() {
+        withAnimation(.easeInOut(duration: 0.2)) {
+            items = items.map { item in
+                var updated = item
+                updated.isUnread = false
+                return updated
+            }
+        }
+        HapticService.shared.success()
+        syncUnreadCount()
     }
 }
 
@@ -80,12 +113,8 @@ private struct NotificationRow: View {
         .background(
             RoundedRectangle(cornerRadius: 18)
                 .fill(Color.backgroundCard)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 18)
-                        .stroke(item.isUnread ? themeColor.opacity(0.28) : Color.white.opacity(0.05), lineWidth: 1)
-                )
         )
-        .shadow(color: Color.black.opacity(0.12), radius: 12, x: 0, y: 6)
+        .shadow(color: Color.black.opacity(0.06), radius: 14, x: 0, y: 8)
     }
 }
 
@@ -98,7 +127,7 @@ private struct NotificationItem: Identifiable {
     let time: String
     let icon: String
     let tint: Color
-    let isUnread: Bool
+    var isUnread: Bool
 }
 
 private extension NotificationItem {
@@ -136,4 +165,3 @@ private extension NotificationItem {
             .environmentObject(AppState())
     }
 }
-

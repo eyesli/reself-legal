@@ -20,7 +20,7 @@ struct AchievementsView: View {
     var body: some View {
         NavigationStack {
             ScrollView(.vertical, showsIndicators: false) {
-                VStack(spacing: 20) {
+                VStack(spacing: 16) {
                     // 成长树展示
                     GrowthTreeDisplay(days: appState.currentStreak)
                         .padding(.horizontal)
@@ -55,8 +55,8 @@ struct AchievementsView: View {
                     }
                     .padding(.horizontal)
                 }
-                .padding(.top, 12)
-                .padding(.bottom, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 8)
             }
             .scrollBounceBehavior(.basedOnSize, axes: .vertical)
             .background(Color.backgroundDark)

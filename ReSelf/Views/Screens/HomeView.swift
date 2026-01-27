@@ -22,7 +22,6 @@ struct HomeView: View {
     @State private var selectedEntry: JournalEntry?
     @State private var relapseTimeRange: TimeRange = .month
     @State private var recordsTab: RecordsTab = .journal
-    @State private var unreadNotificationCount: Int = 1
     @State private var currentTime = Date()
     
     // 定时器更新
@@ -32,30 +31,15 @@ struct HomeView: View {
         NavigationStack {
             ZStack {
                 Color.backgroundDark.ignoresSafeArea()
-                
-                VStack(spacing: 10) {
-                    Group {
-                        switch selectedSegment {
-                        case .home:
-                            homeContent
-                        case .records:
-                            recordsTabContent
-                        }
-                    }
-                }
-                .animation(.easeInOut(duration: 0.25), value: selectedSegment)
+                homeContent
             }
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    segmentPicker
-                }
-                
-                ToolbarItem(placement: .topBarTrailing) {
-                    notificationButton
-                }
+            .toolbar(.hidden, for: .navigationBar)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                topSegmentBar
             }
+            .animation(.easeInOut(duration: 0.2), value: selectedSegment)
         }
         .sheet(isPresented: $showRelapseSheet) {
             RelapseRecordSheet(
@@ -83,6 +67,11 @@ struct HomeView: View {
         }
         .onReceive(timer) { _ in
             currentTime = Date()
+        }
+        .onChange(of: appState.appMode) { mode in
+            if mode == .standard, selectedSegment != .home {
+                selectedSegment = .home
+            }
         }
     }
     
@@ -137,7 +126,7 @@ struct HomeView: View {
     }
     
     private var segmentPicker: some View {
-        Picker("首页切换", selection: $selectedSegment) {
+        Picker("首页切换", selection: segmentSelection) {
             ForEach(HomeSegment.allCases, id: \.self) { segment in
                 Text(segment.title)
                     .tag(segment)
@@ -146,6 +135,45 @@ struct HomeView: View {
         .pickerStyle(.segmented)
         .controlSize(.small)
     }
+
+    private var segmentSelection: Binding<HomeSegment> {
+        Binding(
+            get: { selectedSegment },
+            set: { newValue in
+                selectedSegment = newValue
+                if newValue == .records {
+                    appState.appMode = .records
+                    selectedSegment = .home
+                }
+            }
+        )
+    }
+    
+    private var topSegmentBar: some View {
+        HStack(spacing: 12) {
+            Color.clear
+                .frame(width: 36, height: 36)
+
+            Spacer(minLength: 0)
+
+            segmentPicker
+                .frame(width: 220)
+
+            Spacer(minLength: 0)
+
+            notificationButton
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 4)
+        .padding(.bottom, 10)
+        .background(Color.backgroundDark)
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(Color.adaptive(light: "000000", dark: "FFFFFF").opacity(0.06))
+                .frame(height: 1)
+                .padding(.horizontal, 16)
+        }
+    }
     
     private var notificationButton: some View {
         NavigationLink(destination: NotificationsView()) {
@@ -153,16 +181,22 @@ struct HomeView: View {
                 Image(systemName: "bell")
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundColor(.textPrimary)
+                    .frame(width: 36, height: 36)
+                    .background(
+                        Circle()
+                            .fill(Color.backgroundSecondary)
+                    )
+                    .shadow(color: Color.black.opacity(0.04), radius: 8, x: 0, y: 4)
                 
-                if unreadNotificationCount > 0 {
+                if appState.unreadNotificationCount > 0 {
                     Circle()
                         .fill(Color.error)
-                        .frame(width: 9, height: 9)
+                        .frame(width: 8, height: 8)
                         .overlay(
                             Circle()
                                 .stroke(Color.backgroundDark, lineWidth: 1.5)
                         )
-                        .offset(x: 6, y: -5)
+                        .offset(x: 5, y: -4)
                 }
             }
         }
@@ -204,7 +238,10 @@ struct HomeView: View {
                     }
                     
                     // 需要帮助按钮
-                    NavigationLink(destination: ToolboxView()) {
+                    Button {
+                        appState.appMode = .standard
+                        appState.selectedTab = .toolbox
+                    } label: {
                         HStack {
                             Image(systemName: "lifepreserver.fill")
                             Text("需要帮助")
@@ -216,6 +253,7 @@ struct HomeView: View {
                         .background(Color.primaryCyan.opacity(0.15))
                         .clipShape(Capsule())
                     }
+                    .buttonStyle(.plain)
                 }
                 .padding(.horizontal)
                 
@@ -496,12 +534,8 @@ private struct SummaryBadge: View {
         .background(
             RoundedRectangle(cornerRadius: 16)
                 .fill(Color.backgroundCard)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16)
-                        .stroke(color.opacity(0.22), lineWidth: 1)
-                )
         )
-        .shadow(color: Color.black.opacity(0.12), radius: 10, x: 0, y: 6)
+        .shadow(color: Color.black.opacity(0.06), radius: 12, x: 0, y: 6)
     }
 }
 
@@ -571,205 +605,92 @@ struct TimerCard: View {
     private var days: Int { timeInterval.days }
     private var hours: Int { timeInterval.hours }
     private var minutes: Int { timeInterval.minutes }
-    private var seconds: Int { timeInterval.seconds }
-    
-    private var growthLevel: GrowthTreeLevel {
-        GrowthTreeLevel.level(for: days)
-    }
-    
-    private var nextGrowthLevel: GrowthTreeLevel? {
-        growthLevel.nextLevel
-    }
-    
-    private var ringProgress: Double {
-        guard let next = nextGrowthLevel else { return 1.0 }
-        let span = max(1, next.minDays - growthLevel.minDays)
-        let value = Double(days - growthLevel.minDays) / Double(span)
-        return min(max(value, 0), 1)
-    }
-    
-    private var daysToNext: Int? {
-        nextGrowthLevel.map { max(0, $0.minDays - days) }
-    }
     
     var body: some View {
-        VStack(spacing: 20) {
-            HStack {
-                Label("坚持计时", systemImage: "flame.fill")
-                    .font(.caption.weight(.semibold))
-                    .foregroundColor(themeColor)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 7)
-                    .background(
-                        Capsule()
-                            .fill(themeColor.opacity(0.16))
-                    )
+        ZStack {
+            Circle()
+                .fill(themeColor.opacity(0.16))
+                .frame(width: 220, height: 220)
+                .blur(radius: 60)
+            
+            Circle()
+                .fill(Color.primaryGreen.opacity(0.1))
+                .frame(width: 180, height: 180)
+                .blur(radius: 70)
+                .offset(x: 50, y: -80)
+            
+            VStack(spacing: 10) {
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(themeColor)
+                        .frame(width: 6, height: 6)
+                    
+                    Text("SOBER TIME")
+                        .font(.system(size: 10, weight: .bold, design: .monospaced))
+                        .tracking(2)
+                        .foregroundColor(.textSecondary.opacity(0.85))
+                }
                 
-                Spacer()
-                
-                Text(growthLevel.name)
-                    .font(.caption.weight(.semibold))
-                    .foregroundColor(.textPrimary)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(
-                        Capsule()
-                            .fill(Color.backgroundSecondary.opacity(0.9))
+                Text("\(days)")
+                    .font(.system(size: 96, weight: .light, design: .serif))
+                    .foregroundStyle(
+                        LinearGradient(
+                            colors: [Color.textPrimary, Color.textPrimary.opacity(0.82)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
                     )
-            }
-            
-            dayRing
-            
-            HStack(spacing: 12) {
-                TimeUnitView(value: hours, unit: "时", accent: themeColor)
-                TimeUnitView(value: minutes, unit: "分", accent: themeColor)
-                TimeUnitView(value: seconds, unit: "秒", accent: themeColor)
-            }
-            
-            HStack(spacing: 8) {
-                Label("开始于 \(startDate.fullDateString)", systemImage: "calendar")
+                    .contentTransition(.numericText())
+                
+                Text("DAYS OF GROWTH")
+                    .font(.system(size: 12, weight: .medium))
+                    .tracking(1)
+                    .foregroundColor(.textSecondary)
+                
+                HStack(spacing: 12) {
+                    DetailTimePill(value: hours, unit: "HR")
+                    DetailTimePill(value: minutes, unit: "MIN")
+                }
+                .padding(.top, 8)
+                
+                Text("开始于 \(startDate.fullDateString)")
                     .font(.caption)
                     .foregroundColor(.textSecondary)
-                
-                Spacer()
-                
-                if let next = nextGrowthLevel, let remaining = daysToNext {
-                    Text("距 \(next.name) \(remaining) 天")
-                        .font(.caption.weight(.semibold))
-                        .foregroundColor(themeColor)
-                }
+                    .padding(.top, 6)
             }
+            .padding(.vertical, 36)
+            .frame(maxWidth: .infinity)
         }
-        .padding(24)
-        .frame(maxWidth: .infinity)
-        .background(timerBackground)
-        .shadow(color: themeColor.opacity(0.12), radius: 22, x: 0, y: 12)
-    }
-    
-    private var daysGradient: LinearGradient {
-        LinearGradient(
-            colors: [
-                themeColor,
-                Color.primaryCyan.opacity(0.9)
-            ],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
+        .padding(.horizontal, 6)
+        .background(
+            RoundedRectangle(cornerRadius: 32)
+                .fill(Color.backgroundCard.opacity(0.88))
+                .shadow(color: Color.black.opacity(0.05), radius: 26, x: 0, y: 12)
         )
-    }
-    
-    private var ringGradient: AngularGradient {
-        AngularGradient(
-            colors: [
-                themeColor.opacity(0.35),
-                themeColor,
-                Color.primaryGreen
-            ],
-            center: .center
-        )
-    }
-    
-    private var dayRing: some View {
-        ZStack {
-            Circle()
-                .stroke(themeColor.opacity(0.12), lineWidth: 18)
-            
-            Circle()
-                .trim(from: 0, to: ringProgress)
-                .stroke(
-                    ringGradient,
-                    style: StrokeStyle(lineWidth: 14, lineCap: .round)
-                )
-                .rotationEffect(.degrees(-90))
-                .shadow(color: themeColor.opacity(0.35), radius: 10, x: 0, y: 6)
-            
-            Circle()
-                .stroke(Color.white.opacity(0.06), lineWidth: 1)
-            
-            VStack(spacing: 4) {
-                Text("\(days)")
-                    .font(.system(size: 84, weight: .bold, design: .rounded))
-                    .foregroundStyle(daysGradient)
-                    .shadow(color: themeColor.opacity(0.25), radius: 10, x: 0, y: 6)
-                
-                Text("坚持天数")
-                    .font(.caption.weight(.semibold))
-                    .foregroundColor(.textSecondary)
-            }
-        }
-        .frame(width: 210, height: 210)
-        .padding(.vertical, 2)
-    }
-    
-    private var timerBackground: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 30)
-                .fill(Color.backgroundCard)
-            
-            RoundedRectangle(cornerRadius: 30)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            themeColor.opacity(0.18),
-                            Color.backgroundSecondary.opacity(0.82)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-            
-            RoundedRectangle(cornerRadius: 30)
-                .stroke(themeColor.opacity(0.28), lineWidth: 1)
-            
-            RoundedRectangle(cornerRadius: 30)
-                .stroke(Color.white.opacity(0.05), lineWidth: 1)
-                .blendMode(.overlay)
-            
-            Circle()
-                .fill(themeColor.opacity(0.26))
-                .frame(width: 220, height: 220)
-                .blur(radius: 80)
-                .offset(x: 140, y: -160)
-            
-            Circle()
-                .fill(themeColor.opacity(0.12))
-                .frame(width: 240, height: 240)
-                .blur(radius: 100)
-                .offset(x: -160, y: 200)
-        }
     }
 }
 
-struct TimeUnitView: View {
+private struct DetailTimePill: View {
     let value: Int
     let unit: String
-    let accent: Color
     
     var body: some View {
-        VStack(spacing: 6) {
-            Text(String(format: "%02d", value))
-                .font(.system(size: 26, weight: .bold, design: .monospaced))
+        HStack(spacing: 6) {
+            Text("\(value)")
+                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                .monospacedDigit()
                 .foregroundColor(.textPrimary)
             
             Text(unit)
-                .font(.caption2.weight(.semibold))
+                .font(.system(size: 10, weight: .medium))
                 .foregroundColor(.textSecondary)
-            
-            Circle()
-                .fill(accent.opacity(0.7))
-                .frame(width: 5, height: 5)
-                .padding(.top, 2)
         }
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 7)
         .background(
-            RoundedRectangle(cornerRadius: 18)
-                .fill(Color.backgroundSecondary.opacity(0.92))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 18)
-                        .stroke(accent.opacity(0.26), lineWidth: 1)
-                )
+            Capsule()
+                .fill(Color.backgroundSecondary)
         )
-        .shadow(color: accent.opacity(0.12), radius: 8, x: 0, y: 6)
     }
 }
 
@@ -796,162 +717,60 @@ struct GrowthTreeCard: View {
     }
     
     var body: some View {
-        VStack(spacing: 18) {
-            headerRow
-            treeOrb
-            
-            if let nextLevel = level.nextLevel, let remaining = daysToNext {
-                progressPanel(nextLevel: nextLevel, remaining: remaining)
-            } else {
-                maxLevelPanel
+        HStack(spacing: 20) {
+            ZStack {
+                Circle()
+                    .fill(Color.primaryGreen.opacity(0.12))
+                    .frame(width: 68, height: 68)
+                
+                Image(systemName: "tree.fill")
+                    .font(.system(size: 30, weight: .semibold))
+                    .foregroundStyle(LinearGradient.etherealGradient)
             }
-        }
-        .padding(22)
-        .frame(maxWidth: .infinity)
-        .background(treeBackground)
-        .shadow(color: Color.primaryCyan.opacity(0.12), radius: 16, x: 0, y: 10)
-    }
-    
-    private var headerRow: some View {
-        HStack(spacing: 10) {
-            Label("成长树", systemImage: "leaf.fill")
-                .font(.headline)
-                .foregroundColor(.textPrimary)
             
-            Spacer()
-            
-            Text(level.name)
-                .font(.subheadline.weight(.semibold))
-                .foregroundColor(.primaryCyan)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(
-                    Capsule()
-                        .fill(Color.primaryCyan.opacity(0.14))
-                )
-        }
-    }
-    
-    private var treeOrb: some View {
-        ZStack {
-            Circle()
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            Color.primaryCyan.opacity(0.28),
-                            Color.backgroundSecondary.opacity(0.9)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-            
-            Circle()
-                .stroke(Color.primaryCyan.opacity(0.35), lineWidth: 1)
-            
-            Circle()
-                .fill(Color.primaryCyan.opacity(0.22))
-                .frame(width: 110, height: 110)
-                .blur(radius: 24)
-            
-            VStack(spacing: 6) {
-                Text(level.emoji)
-                    .font(.system(size: 74))
-                
-                Text("第 \(days) 天")
-                    .font(.caption.weight(.semibold))
-                    .foregroundColor(.textSecondary)
-            }
-        }
-        .frame(width: 170, height: 170)
-        .padding(.vertical, 4)
-    }
-    
-    private func progressPanel(nextLevel: GrowthTreeLevel, remaining: Int) -> some View {
-        VStack(spacing: 10) {
-            progressBar
-            
-            HStack {
-                Text("距离 \(nextLevel.name)")
-                    .font(.caption)
-                    .foregroundColor(.textMuted)
-                
-                Spacer()
-                
-                Text("还需 \(remaining) 天")
-                    .font(.caption.weight(.semibold))
+            VStack(alignment: .leading, spacing: 8) {
+                Text(level.name)
+                    .font(.title3.weight(.medium))
                     .foregroundColor(.textPrimary)
+                
+                if let next = level.nextLevel, let remaining = daysToNext {
+                    Text("距离 \(next.name) 还需 \(remaining) 天")
+                        .font(.caption)
+                        .foregroundColor(.textSecondary)
+                    
+                    progressBar
+                        .frame(height: 6)
+                        .padding(.top, 2)
+                } else {
+                    Text("已达到最高等级")
+                        .font(.caption.weight(.semibold))
+                        .foregroundColor(.primaryAmber)
+                }
             }
-        }
-        .padding(14)
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(Color.backgroundSecondary.opacity(0.9))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16)
-                        .stroke(Color.primaryCyan.opacity(0.18), lineWidth: 1)
-                )
-        )
-    }
-    
-    private var maxLevelPanel: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "sparkles")
-                .foregroundColor(.gold)
             
-            Text("🎉 已达到最高等级！")
-                .font(.subheadline.weight(.semibold))
-                .foregroundColor(.gold)
+            Spacer(minLength: 0)
         }
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity)
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(Color.gold.opacity(0.12))
+            RoundedRectangle(cornerRadius: 24)
+                .fill(Color.backgroundCard)
+                .shadow(color: Color.black.opacity(0.045), radius: 20, x: 0, y: 10)
         )
     }
     
     private var progressBar: some View {
-        GeometryReader { geometry in
-            let width = geometry.size.width * progress
+        GeometryReader { geo in
+            let fillWidth = max(geo.size.width * progress, 8)
             
             ZStack(alignment: .leading) {
                 Capsule()
-                    .fill(Color.backgroundDark.opacity(0.12))
+                    .fill(Color.backgroundSecondary)
                 
                 Capsule()
-                    .fill(
-                        LinearGradient(
-                            colors: [Color.primaryCyan, Color.primaryGreen],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
-                    .frame(width: max(width, 12))
+                    .fill(LinearGradient.etherealGradient)
+                    .frame(width: fillWidth)
             }
-        }
-        .frame(height: 12)
-    }
-    
-    private var treeBackground: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 22)
-                .fill(Color.backgroundCard)
-            
-            RoundedRectangle(cornerRadius: 22)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            Color.primaryCyan.opacity(0.12),
-                            Color.backgroundSecondary.opacity(0.7)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-            
-            RoundedRectangle(cornerRadius: 22)
-                .stroke(Color.primaryCyan.opacity(0.2), lineWidth: 1)
         }
     }
 }
@@ -1037,97 +856,43 @@ struct DailyMotivationCard: View {
     
     var body: some View {
         Button(action: onTap) {
-            ZStack(alignment: .topTrailing) {
-                Circle()
-                    .fill(Color.primaryCyan.opacity(0.18))
-                    .frame(width: 140, height: 140)
-                    .blur(radius: 24)
-                    .offset(x: 60, y: -60)
-                
-                Circle()
-                    .fill(Color.primaryAmber.opacity(0.16))
-                    .frame(width: 120, height: 120)
-                    .blur(radius: 28)
-                    .offset(x: 80, y: -40)
-                
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack(spacing: 12) {
-                        ZStack {
-                            Circle()
-                                .fill(Color.primaryCyan.opacity(0.18))
-                                .frame(width: 42, height: 42)
-                            
-                            Image(systemName: "sparkles")
-                                .font(.headline)
-                                .foregroundColor(.primaryCyan)
-                        }
-                        
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("每日激励")
-                                .font(.headline)
-                                .foregroundColor(.textPrimary)
-                            
-                            Text(card.category.rawValue)
-                                .font(.caption)
-                                .foregroundColor(.textSecondary)
-                        }
-                        
-                        Spacer()
-                        
-                        Image(systemName: "chevron.right")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundColor(.textMuted)
-                    }
+            VStack(alignment: .leading, spacing: 16) {
+                HStack {
+                    Image(systemName: "quote.opening")
+                        .font(.title2)
+                        .foregroundColor(.primaryAmber)
                     
-                    Text(card.title)
-                        .font(.title3.weight(.bold))
-                        .foregroundColor(.textPrimary)
+                    Spacer()
                     
-                    Text(card.content)
-                        .font(.subheadline)
+                    Image(systemName: "arrow.up.right")
+                        .font(.system(size: 14, weight: .semibold))
                         .foregroundColor(.textSecondary)
-                        .lineLimit(3)
-                    
-                    HStack(spacing: 8) {
-                        Text("查看完整卡片")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundColor(.primaryCyan)
-                        
-                        Image(systemName: "arrow.right.circle.fill")
-                            .foregroundColor(.primaryCyan)
-                    }
-                    .padding(.top, 2)
                 }
-                .padding(22)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                
+                Text(card.title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundColor(.textSecondary)
+                
+                Text(card.content)
+                    .font(.system(size: 18, weight: .light))
+                    .lineSpacing(6)
+                    .foregroundColor(.textPrimary)
+                    .multilineTextAlignment(.leading)
+                
+                Text("# \(card.category.rawValue)")
+                    .font(.caption.weight(.bold))
+                    .foregroundColor(.primaryAmber)
+                    .padding(.top, 2)
             }
-            .background(cardBackground)
-            .clipShape(RoundedRectangle(cornerRadius: 22))
+            .padding(24)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 24)
+                    .fill(Color.backgroundCard)
+                    .shadow(color: Color.black.opacity(0.04), radius: 20, x: 0, y: 10)
+            )
         }
         .buttonStyle(ScaleButtonStyle())
-    }
-    
-    private var cardBackground: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 22)
-                .fill(Color.backgroundCard)
-            
-            RoundedRectangle(cornerRadius: 22)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            Color.primaryCyan.opacity(0.12),
-                            Color.backgroundSecondary.opacity(0.72)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-            
-            RoundedRectangle(cornerRadius: 22)
-                .stroke(Color.primaryCyan.opacity(0.22), lineWidth: 1)
-        }
-        .shadow(color: Color.primaryCyan.opacity(0.12), radius: 16, x: 0, y: 10)
     }
 }
 

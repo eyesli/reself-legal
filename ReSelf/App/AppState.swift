@@ -8,7 +8,19 @@
 import SwiftUI
 import Combine
 
+enum AppTab: String, Hashable {
+    case home
+    case achievements
+    case toolbox
+    case profile
+}
+
 class AppState: ObservableObject {
+    enum AppMode: Equatable {
+        case standard
+        case records
+    }
+
     // MARK: - Published Properties
     
     /// 当前连续天数
@@ -61,6 +73,17 @@ class AppState: ObservableObject {
             UserDefaults.standard.set(themeColor.rawValue, forKey: "themeColor")
         }
     }
+
+    /// 当前应用模式（标准 / 记录）
+    @Published var appMode: AppMode = .standard
+
+    /// 当前选中的主 Tab
+    @Published var selectedTab: AppTab = .home
+
+    // MARK: - Notification State
+
+    /// 未读消息数量（用于首页红点）
+    @Published var unreadNotificationCount: Int = 2
     
     // MARK: - Initialization
     
@@ -106,6 +129,16 @@ class AppState: ObservableObject {
             bestStreak = currentStreak
             UserDefaults.standard.set(bestStreak, forKey: "bestStreak")
         }
+    }
+
+    /// 将所有通知标记为已读
+    func markNotificationsAsRead() {
+        unreadNotificationCount = 0
+    }
+
+    /// 同步未读数量（例如从通知列表计算）
+    func syncUnreadNotificationCount(_ count: Int) {
+        unreadNotificationCount = max(0, count)
     }
     
     /// 重置计时器（复发后）
@@ -175,11 +208,11 @@ enum ThemeColor: String, CaseIterable {
     
     var color: Color {
         switch self {
-        case .cyan: return Color.adaptive(light: "7BCB4D", dark: "9FE870")
-        case .green: return Color.adaptive(light: "5FB533", dark: "7BCB4D")
-        case .purple: return Color.adaptive(light: "7C5CFA", dark: "A78BFA")
-        case .orange: return Color.adaptive(light: "F59E0B", dark: "FFB54D")
-        case .blue: return Color.adaptive(light: "2563EB", dark: "60A5FA")
+        case .cyan: return Color.adaptive(light: "56AB91", dark: "6FC1A8")
+        case .green: return Color.adaptive(light: "358F80", dark: "4FA698")
+        case .purple: return Color.adaptive(light: "8B7ED1", dark: "A899E4")
+        case .orange: return Color.adaptive(light: "D4A373", dark: "E0B98E")
+        case .blue: return Color.adaptive(light: "4C6FFF", dark: "7B8DFF")
         }
     }
     

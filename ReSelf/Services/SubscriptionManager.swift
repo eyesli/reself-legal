@@ -45,9 +45,13 @@ final class SubscriptionManager: ObservableObject {
     }
 
     func loadProducts() async {
+        lastError = nil
         do {
             let products = try await Product.products(for: productIDs)
             self.products = products.sorted { $0.price < $1.price }
+            if products.isEmpty {
+                lastError = "未获取到订阅方案，请检查产品 ID 或 StoreKit 配置"
+            }
         } catch {
             lastError = error.localizedDescription
         }

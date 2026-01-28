@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		14F2C29DB59E466FB6234DF1 /* Alamofire in Frameworks */ = {isa = PBXBuildFile; productRef = 303D27215A974F4BBA93EF5C /* Alamofire */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		DB6F68A62F28E7C7001F5E22 /* ReSelf.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ReSelf.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -23,6 +27,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				14F2C29DB59E466FB6234DF1 /* Alamofire in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -65,6 +70,7 @@
 			);
 			name = ReSelf;
 			packageProductDependencies = (
+				303D27215A974F4BBA93EF5C /* Alamofire */,
 			);
 			productName = ReSelf;
 			productReference = DB6F68A62F28E7C7001F5E22 /* ReSelf.app */;
@@ -95,6 +101,7 @@
 			mainGroup = DB6F689D2F28E7C7001F5E22;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				377DB83AE9B649548AF9C3D0 /* XCRemoteSwiftPackageReference "Alamofire" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = DB6F68A72F28E7C7001F5E22 /* Products */;
@@ -336,6 +343,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		377DB83AE9B649548AF9C3D0 /* XCRemoteSwiftPackageReference "Alamofire" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Alamofire/Alamofire.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 5.9.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		303D27215A974F4BBA93EF5C /* Alamofire */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 377DB83AE9B649548AF9C3D0 /* XCRemoteSwiftPackageReference "Alamofire" */;
+			productName = Alamofire;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = DB6F689E2F28E7C7001F5E22 /* Project object */;
 }

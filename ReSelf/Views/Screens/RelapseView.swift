@@ -10,6 +10,7 @@ import SwiftData
 import Charts
 
 struct RelapseView: View {
+    @EnvironmentObject var appState: AppState
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Relapse.date, order: .reverse) private var relapses: [Relapse]
     
@@ -24,6 +25,9 @@ struct RelapseView: View {
                     relapseTopBar
                     relapseContent
                 }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                relapseAddButton
             }
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
@@ -79,13 +83,6 @@ struct RelapseView: View {
                     .foregroundColor(.textPrimary)
                 
                 Spacer(minLength: 0)
-                
-                Button(action: { showRecordSheet = true }) {
-                    Image(systemName: "plus.circle.fill")
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundColor(.primaryCyan)
-                }
-                .buttonStyle(.plain)
             }
             
             timeRangePicker
@@ -127,6 +124,24 @@ struct RelapseView: View {
             return relapses
         }
         return relapses.filter { $0.date >= startDate }
+    }
+    
+    private var relapseAddButton: some View {
+        Button(action: { showRecordSheet = true }) {
+            Image(systemName: "plus")
+                .font(.system(size: 20, weight: .bold))
+                .foregroundColor(.inkDark)
+                .frame(width: 56, height: 56)
+                .background(
+                    Circle()
+                        .fill(appState.themeColor.color)
+                )
+                .shadow(color: Color.black.opacity(0.2), radius: 12, x: 0, y: 8)
+        }
+        .buttonStyle(.plain)
+        .padding(.trailing, 20)
+        .padding(.bottom, 24)
+        .accessibilityLabel("记录复发")
     }
 }
 

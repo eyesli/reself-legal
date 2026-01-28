@@ -15,7 +15,6 @@ struct HomeView: View {
     @Query(sort: \JournalEntry.date, order: .reverse) private var journalEntries: [JournalEntry]
     @Query(sort: \Relapse.date, order: .reverse) private var relapses: [Relapse]
     
-    @State private var selectedSegment: HomeSegment = .home
     @State private var showRelapseSheet = false
     @State private var showMotivationCard = false
     @State private var showNewEntrySheet = false
@@ -31,15 +30,11 @@ struct HomeView: View {
         NavigationStack {
             ZStack {
                 Color.backgroundDark.ignoresSafeArea()
-                VStack(spacing: 0) {
-                    topSegmentBar
-                    homeContent
-                }
+                homeContent
             }
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(.hidden, for: .navigationBar)
-            .animation(.easeInOut(duration: 0.2), value: selectedSegment)
         }
         .sheet(isPresented: $showRelapseSheet) {
             RelapseRecordSheet(
@@ -68,9 +63,6 @@ struct HomeView: View {
         .onReceive(timer) { _ in
             currentTime = Date()
         }
-        .onChange(of: appState.appMode) { _, mode in
-            selectedSegment = mode == .records ? .records : .home
-        }
     }
     
     private func handleRelapse(_ relapse: Relapse) {
@@ -84,22 +76,6 @@ struct HomeView: View {
         HapticService.shared.relapseRecorded()
     }
 
-    // MARK: - Segments
-
-    private enum HomeSegment: String, CaseIterable {
-        case home
-        case records
-        
-        var title: String {
-            switch self {
-            case .home:
-                return "首页"
-            case .records:
-                return "记录"
-            }
-        }
-    }
-    
     private enum RecordsTab: String, CaseIterable {
         case journal
         case relapse
@@ -123,84 +99,6 @@ struct HomeView: View {
         }
     }
     
-    private var segmentPicker: some View {
-        Picker("首页切换", selection: segmentSelection) {
-            ForEach(HomeSegment.allCases, id: \.self) { segment in
-                Text(segment.title)
-                    .tag(segment)
-            }
-        }
-        .pickerStyle(.segmented)
-        .controlSize(.small)
-    }
-
-    private var segmentSelection: Binding<HomeSegment> {
-        Binding(
-            get: { selectedSegment },
-            set: { newValue in
-                selectedSegment = newValue
-                appState.appMode = newValue == .records ? .records : .standard
-            }
-        )
-    }
-    
-    private var topSegmentBar: some View {
-        HStack(spacing: 12) {
-            Color.clear
-                .frame(width: 36, height: 36)
-
-            Spacer(minLength: 0)
-
-            segmentPicker
-                .frame(width: 220)
-
-            Spacer(minLength: 0)
-
-            notificationButton
-        }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 12)
-        .safeAreaPadding(.top, 8)
-        .background(
-            Color.backgroundDark
-                .ignoresSafeArea(edges: .top)
-        )
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(Color.adaptive(light: "000000", dark: "FFFFFF").opacity(0.06))
-                .frame(height: 1)
-                .padding(.horizontal, 16)
-        }
-    }
-    
-    private var notificationButton: some View {
-        NavigationLink(destination: NotificationsView()) {
-            ZStack(alignment: .topTrailing) {
-                Image(systemName: "bell")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundColor(.textPrimary)
-                    .frame(width: 36, height: 36)
-                    .background(
-                        Circle()
-                            .fill(Color.backgroundSecondary)
-                    )
-                    .shadow(color: Color.black.opacity(0.04), radius: 8, x: 0, y: 4)
-                
-                if appState.unreadNotificationCount > 0 {
-                    Circle()
-                        .fill(Color.error)
-                        .frame(width: 8, height: 8)
-                        .overlay(
-                            Circle()
-                                .stroke(Color.backgroundDark, lineWidth: 1.5)
-                        )
-                        .offset(x: 5, y: -4)
-                }
-            }
-        }
-        .buttonStyle(.plain)
-    }
-    
     private var homeContent: some View {
         ScrollView(.vertical, showsIndicators: false) {
             VStack(spacing: 20) {
@@ -208,19 +106,14 @@ struct HomeView: View {
                 TimerCard(
                     startDate: appState.startDate,
                     currentTime: currentTime,
-                    themeColor: appState.themeColor.color
-                )
-                .padding(.horizontal)
-
-                OverviewSummaryRow(
+                    themeColor: appState.themeColor.color,
                     currentStreak: appState.currentStreak,
-                    bestStreak: appState.bestStreak,
-                    themeColor: appState.themeColor.color
+                    bestStreak: appState.bestStreak
                 )
                 .padding(.horizontal)
                 
                 // 快捷操作按钮
-                HStack(spacing: 16) {
+                HStack(spacing: 14) {
                     // 我复发了按钮
                     Button(action: { showRelapseSheet = true }) {
                         HStack {
@@ -229,11 +122,12 @@ struct HomeView: View {
                         }
                         .font(.subheadline.weight(.medium))
                         .foregroundColor(.warning)
-                        .padding(.horizontal, 20)
-                        .padding(.vertical, 12)
-                        .background(Color.warning.opacity(0.15))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(Color.warning.opacity(0.35))
                         .clipShape(Capsule())
                     }
+                    .buttonStyle(ScaleButtonStyle())
                     
                     // 需要帮助按钮
                     Button {
@@ -246,18 +140,14 @@ struct HomeView: View {
                         }
                         .font(.subheadline.weight(.medium))
                         .foregroundColor(.primaryCyan)
-                        .padding(.horizontal, 20)
-                        .padding(.vertical, 12)
-                        .background(Color.primaryCyan.opacity(0.15))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(Color.primaryCyan.opacity(0.35))
                         .clipShape(Capsule())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(ScaleButtonStyle())
                 }
                 .padding(.horizontal)
-                
-                // 成长树
-                GrowthTreeCard(days: appState.currentStreak)
-                    .padding(.horizontal)
                 
                 // 每日激励卡片
                 DailyMotivationCard(onTap: { showMotivationCard = true })
@@ -595,6 +485,8 @@ struct TimerCard: View {
     let startDate: Date
     let currentTime: Date
     let themeColor: Color
+    let currentStreak: Int
+    let bestStreak: Int
     
     private var timeInterval: TimeInterval {
         currentTime.timeIntervalSince(startDate)
@@ -603,6 +495,24 @@ struct TimerCard: View {
     private var days: Int { timeInterval.days }
     private var hours: Int { timeInterval.hours }
     private var minutes: Int { timeInterval.minutes }
+    private var seconds: Int { timeInterval.seconds }
+    
+    private var growthLevel: GrowthTreeLevel {
+        GrowthTreeLevel.level(for: currentStreak)
+    }
+    
+    private var growthProgress: Double {
+        guard let nextLevel = growthLevel.nextLevel else { return 1.0 }
+        let currentMin = growthLevel.minDays
+        let nextMin = nextLevel.minDays
+        let span = max(1, nextMin - currentMin)
+        let value = Double(currentStreak - currentMin) / Double(span)
+        return min(max(value, 0), 1)
+    }
+    
+    private var daysToNextLevel: Int? {
+        growthLevel.nextLevel.map { max(0, $0.minDays - currentStreak) }
+    }
     
     var body: some View {
         ZStack {
@@ -645,11 +555,31 @@ struct TimerCard: View {
                     .tracking(1)
                     .foregroundColor(.textSecondary)
                 
-                HStack(spacing: 12) {
+                HStack(spacing: 10) {
+                    DetailTimePill(value: days, unit: "DAY")
                     DetailTimePill(value: hours, unit: "HR")
                     DetailTimePill(value: minutes, unit: "MIN")
+                    DetailTimePill(value: seconds, unit: "SEC")
                 }
                 .padding(.top, 8)
+                
+                HStack(spacing: 10) {
+                    StreakInfoPill(
+                        title: "当前连续",
+                        value: currentStreak,
+                        tint: themeColor
+                    )
+                    
+                    StreakInfoPill(
+                        title: "历史最佳",
+                        value: bestStreak,
+                        tint: Color.primaryAmber
+                    )
+                }
+                .padding(.top, 6)
+                
+                milestoneSection
+                    .padding(.top, 8)
                 
                 Text("开始于 \(startDate.fullDateString)")
                     .font(.caption)
@@ -665,6 +595,73 @@ struct TimerCard: View {
                 .fill(Color.backgroundCard.opacity(0.88))
                 .shadow(color: Color.black.opacity(0.05), radius: 26, x: 0, y: 12)
         )
+        .overlay(alignment: .topLeading) {
+            ZStack {
+                Circle()
+                    .fill(Color.warning.opacity(0.18))
+                    .frame(width: 28, height: 28)
+                
+                Image(systemName: "flame.fill")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(.warning)
+            }
+            .padding(.leading, 24)
+            .padding(.top, 22)
+        }
+    }
+    
+    private var milestoneSection: some View {
+        HStack(spacing: 12) {
+            ZStack {
+                Circle()
+                    .fill(Color.primaryGreen.opacity(0.15))
+                    .frame(width: 44, height: 44)
+                
+                Text(growthLevel.emoji)
+                    .font(.system(size: 22))
+            }
+            
+            VStack(alignment: .leading, spacing: 6) {
+                Text(growthLevel.name)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundColor(.textPrimary)
+                
+                if let next = growthLevel.nextLevel, let remaining = daysToNextLevel {
+                    Text("距离 \(next.name) 还需 \(remaining) 天")
+                        .font(.caption)
+                        .foregroundColor(.textSecondary)
+                    
+                    milestoneProgressBar
+                        .frame(height: 6)
+                } else {
+                    Text("已达到最高等级")
+                        .font(.caption.weight(.semibold))
+                        .foregroundColor(.primaryAmber)
+                }
+            }
+            
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .background(
+            RoundedRectangle(cornerRadius: 16)
+                .fill(Color.backgroundSecondary)
+        )
+    }
+    
+    private var milestoneProgressBar: some View {
+        GeometryReader { geo in
+            let fillWidth = max(geo.size.width * growthProgress, 8)
+            
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(Color.backgroundDark.opacity(0.25))
+                
+                Capsule()
+                    .fill(LinearGradient.etherealGradient)
+                    .frame(width: fillWidth)
+            }
+        }
     }
 }
 
@@ -683,11 +680,39 @@ private struct DetailTimePill: View {
                 .font(.system(size: 10, weight: .medium))
                 .foregroundColor(.textSecondary)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 7)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
         .background(
             Capsule()
                 .fill(Color.backgroundSecondary)
+        )
+    }
+}
+
+private struct StreakInfoPill: View {
+    let title: String
+    let value: Int
+    let tint: Color
+    
+    var body: some View {
+        VStack(spacing: 2) {
+            Text(title)
+                .font(.caption2)
+                .foregroundColor(.textMuted)
+            
+            Text("\(value)天")
+                .font(.subheadline.weight(.semibold))
+                .foregroundColor(.textPrimary)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(
+            Capsule()
+                .fill(tint.opacity(0.12))
+                .overlay(
+                    Capsule()
+                        .stroke(tint.opacity(0.25), lineWidth: 1)
+                )
         )
     }
 }

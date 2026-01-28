@@ -28,10 +28,8 @@ struct JournalView: View {
                     ScrollView {
                         LazyVStack(spacing: 16) {
                             // 今日提示
-                            if !hasTodayEntry {
-                                TodayPromptCard(onTap: { showNewEntrySheet = true })
+                            TodayPromptCard(onTap: { showNewEntrySheet = true })
                                     .padding(.horizontal)
-                            }
                             
                             // 日记列表
                             ForEach(filteredEntries) { entry in
@@ -44,20 +42,16 @@ struct JournalView: View {
                             
                             Spacer(minLength: 100)
                         }
-                        .padding(.top)
+                        // .padding(.top, 2)
                     }
                 }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                floatingAddButton
             }
             .navigationTitle("日记")
+            .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $searchText, prompt: "搜索日记")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(action: { showNewEntrySheet = true }) {
-                        Image(systemName: "square.and.pencil")
-                            .foregroundColor(.primaryCyan)
-                    }
-                }
-            }
         }
         .sheet(isPresented: $showNewEntrySheet) {
             JournalEditorSheet(
@@ -90,6 +84,24 @@ struct JournalView: View {
             entry.challenge?.localizedCaseInsensitiveContains(searchText) == true ||
             entry.victory?.localizedCaseInsensitiveContains(searchText) == true
         }
+    }
+    
+    private var floatingAddButton: some View {
+        Button(action: { showNewEntrySheet = true }) {
+            Image(systemName: "plus")
+                .font(.system(size: 20, weight: .bold))
+                .foregroundColor(.inkDark)
+                .frame(width: 56, height: 56)
+                .background(
+                    Circle()
+                        .fill(appState.themeColor.color)
+                )
+                .shadow(color: Color.black.opacity(0.2), radius: 12, x: 0, y: 8)
+        }
+        .buttonStyle(.plain)
+        .padding(.trailing, 20)
+        .padding(.bottom, 24)
+        .accessibilityLabel("新日记")
     }
 }
 

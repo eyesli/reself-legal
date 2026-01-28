@@ -69,9 +69,7 @@ struct HomeView: View {
             currentTime = Date()
         }
         .onChange(of: appState.appMode) { _, mode in
-            if mode == .standard, selectedSegment != .home {
-                selectedSegment = .home
-            }
+            selectedSegment = mode == .records ? .records : .home
         }
     }
     
@@ -141,10 +139,7 @@ struct HomeView: View {
             get: { selectedSegment },
             set: { newValue in
                 selectedSegment = newValue
-                if newValue == .records {
-                    appState.appMode = .records
-                    selectedSegment = .home
-                }
+                appState.appMode = newValue == .records ? .records : .standard
             }
         )
     }

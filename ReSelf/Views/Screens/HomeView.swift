@@ -115,37 +115,43 @@ struct HomeView: View {
                 // 快捷操作按钮
                 HStack(spacing: 14) {
                     // 我复发了按钮
-                    Button(action: { showRelapseSheet = true }) {
+                    Button(action: {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                            showRelapseSheet = true
+                        }
+                    }) {
                         HStack {
                             Image(systemName: "arrow.counterclockwise")
                             Text("我复发了")
                         }
                         .font(.subheadline.weight(.medium))
-                        .foregroundColor(.warning)
+                        .foregroundColor(.inkDark)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
-                        .background(Color.warning.opacity(0.35))
+                        .background(appState.themeColor.color.opacity(0.78))
                         .clipShape(Capsule())
                     }
-                    .buttonStyle(ScaleButtonStyle())
+                    .buttonStyle(BounceButtonStyle())
                     
                     // 需要帮助按钮
                     Button {
-                        appState.appMode = .standard
-                        appState.selectedTab = .toolbox
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                            appState.appMode = .standard
+                            appState.selectedTab = .toolbox
+                        }
                     } label: {
                         HStack {
                             Image(systemName: "lifepreserver.fill")
                             Text("需要帮助")
                         }
                         .font(.subheadline.weight(.medium))
-                        .foregroundColor(.primaryCyan)
+                        .foregroundColor(.inkDark)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
-                        .background(Color.primaryCyan.opacity(0.35))
+                        .background(appState.themeColor.color.opacity(0.78))
                         .clipShape(Capsule())
                     }
-                    .buttonStyle(ScaleButtonStyle())
+                    .buttonStyle(BounceButtonStyle())
                 }
                 .padding(.horizontal)
                 
@@ -539,21 +545,37 @@ struct TimerCard: View {
                         .foregroundColor(.textSecondary.opacity(0.85))
                 }
                 
-                Text("\(days)")
-                    .font(.system(size: 96, weight: .light, design: .serif))
-                    .foregroundStyle(
-                        LinearGradient(
-                            colors: [Color.textPrimary, Color.textPrimary.opacity(0.82)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
+                ZStack {
+                    VStack(spacing: 6) {
+                        Text("\(days)")
+                            .font(.system(size: 96, weight: .light, design: .serif))
+                            .foregroundStyle(
+                                LinearGradient(
+                                    colors: [Color.textPrimary, Color.textPrimary.opacity(0.82)],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            )
+                            .contentTransition(.numericText())
+                        
+                        Text("DAYS OF GROWTH")
+                            .font(.system(size: 12, weight: .medium))
+                            .tracking(1)
+                            .foregroundColor(.textSecondary)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .overlay(alignment: .topTrailing) {
+                    AchievementDetail(
+                        icon: "leaf.fill",
+                        title: "成就阶段",
+                        value: growthLevel.name,
+                        subtitle: milestoneSubtitle,
+                        tint: Color.primaryGreen
                     )
-                    .contentTransition(.numericText())
-                
-                Text("DAYS OF GROWTH")
-                    .font(.system(size: 12, weight: .medium))
-                    .tracking(1)
-                    .foregroundColor(.textSecondary)
+                    .frame(width: 140, alignment: .leading)
+                    .padding(.top, 6)
+                }
                 
                 HStack(spacing: 10) {
                     DetailTimePill(value: days, unit: "DAY")
@@ -563,23 +585,22 @@ struct TimerCard: View {
                 }
                 .padding(.top, 8)
                 
-                HStack(spacing: 10) {
-                    StreakInfoPill(
+                HStack(spacing: 16) {
+                    AchievementInline(
+                        icon: "flame.fill",
                         title: "当前连续",
-                        value: currentStreak,
+                        value: "\(currentStreak)天",
                         tint: themeColor
                     )
                     
-                    StreakInfoPill(
+                    AchievementInline(
+                        icon: "crown.fill",
                         title: "历史最佳",
-                        value: bestStreak,
+                        value: "\(bestStreak)天",
                         tint: Color.primaryAmber
                     )
                 }
-                .padding(.top, 6)
-                
-                milestoneSection
-                    .padding(.top, 8)
+                .padding(.top, 8)
                 
                 Text("开始于 \(startDate.fullDateString)")
                     .font(.caption)
@@ -609,59 +630,12 @@ struct TimerCard: View {
             .padding(.top, 22)
         }
     }
-    
-    private var milestoneSection: some View {
-        HStack(spacing: 12) {
-            ZStack {
-                Circle()
-                    .fill(Color.primaryGreen.opacity(0.15))
-                    .frame(width: 44, height: 44)
-                
-                Text(growthLevel.emoji)
-                    .font(.system(size: 22))
-            }
-            
-            VStack(alignment: .leading, spacing: 6) {
-                Text(growthLevel.name)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundColor(.textPrimary)
-                
-                if let next = growthLevel.nextLevel, let remaining = daysToNextLevel {
-                    Text("距离 \(next.name) 还需 \(remaining) 天")
-                        .font(.caption)
-                        .foregroundColor(.textSecondary)
-                    
-                    milestoneProgressBar
-                        .frame(height: 6)
-                } else {
-                    Text("已达到最高等级")
-                        .font(.caption.weight(.semibold))
-                        .foregroundColor(.primaryAmber)
-                }
-            }
-            
-            Spacer(minLength: 0)
+
+    private var milestoneSubtitle: String? {
+        guard let next = growthLevel.nextLevel, let remaining = daysToNextLevel else {
+            return "已达到最高等级"
         }
-        .padding(12)
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(Color.backgroundSecondary)
-        )
-    }
-    
-    private var milestoneProgressBar: some View {
-        GeometryReader { geo in
-            let fillWidth = max(geo.size.width * growthProgress, 8)
-            
-            ZStack(alignment: .leading) {
-                Capsule()
-                    .fill(Color.backgroundDark.opacity(0.25))
-                
-                Capsule()
-                    .fill(LinearGradient.etherealGradient)
-                    .frame(width: fillWidth)
-            }
-        }
+        return "距\(next.name) \(remaining)天"
     }
 }
 
@@ -689,31 +663,70 @@ private struct DetailTimePill: View {
     }
 }
 
-private struct StreakInfoPill: View {
+private struct AchievementInline: View {
+    let icon: String
     let title: String
-    let value: Int
+    let value: String
     let tint: Color
     
     var body: some View {
-        VStack(spacing: 2) {
+        HStack(spacing: 8) {
+            ZStack {
+                Circle()
+                    .fill(tint.opacity(0.16))
+                    .frame(width: 22, height: 22)
+                
+                Image(systemName: icon)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(tint)
+            }
+            
             Text(title)
                 .font(.caption2)
                 .foregroundColor(.textMuted)
             
-            Text("\(value)天")
+            Text(value)
                 .font(.subheadline.weight(.semibold))
                 .foregroundColor(.textPrimary)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(
-            Capsule()
-                .fill(tint.opacity(0.12))
-                .overlay(
-                    Capsule()
-                        .stroke(tint.opacity(0.25), lineWidth: 1)
-                )
-        )
+    }
+}
+
+private struct AchievementDetail: View {
+    let icon: String
+    let title: String
+    let value: String
+    let subtitle: String?
+    let tint: Color
+    
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            ZStack {
+                Circle()
+                    .fill(tint.opacity(0.16))
+                    .frame(width: 22, height: 22)
+                
+                Image(systemName: icon)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(tint)
+            }
+            
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.caption2)
+                    .foregroundColor(.textMuted)
+                
+                Text(value)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundColor(.textPrimary)
+                
+                if let subtitle {
+                    Text(subtitle)
+                        .font(.caption2)
+                        .foregroundColor(.textSecondary)
+                }
+            }
+        }
     }
 }
 

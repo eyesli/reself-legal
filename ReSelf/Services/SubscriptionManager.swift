@@ -20,6 +20,7 @@ final class SubscriptionManager: ObservableObject {
     @Published private(set) var products: [Product] = []
     @Published private(set) var state = SubscriptionState(isActive: false, expirationDate: nil, productID: nil)
     @Published var isLoading = false
+    @Published var isFetchingProducts = false
     @Published var lastError: String?
 
     // TODO: 替换为 App Store Connect 实际产品 ID
@@ -46,6 +47,7 @@ final class SubscriptionManager: ObservableObject {
 
     func loadProducts() async {
         lastError = nil
+        isFetchingProducts = true
         do {
             let products = try await Product.products(for: productIDs)
             self.products = products.sorted { $0.price < $1.price }
@@ -55,6 +57,7 @@ final class SubscriptionManager: ObservableObject {
         } catch {
             lastError = error.localizedDescription
         }
+        isFetchingProducts = false
     }
 
     func purchase(_ product: Product) async {

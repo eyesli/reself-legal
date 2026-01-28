@@ -121,13 +121,29 @@ struct VIPSubscriptionView: View {
 
             if subscriptionManager.products.isEmpty {
                 VStack(spacing: 12) {
-                    ForEach(fallbackPlans) { plan in
-                        FallbackPlanCard(plan: plan, isLoading: subscriptionManager.isLoading)
-                    }
+                    DefaultPlanCard()
 
-                    Text("价格以 App Store 实际展示为准")
-                        .font(.caption2)
-                        .foregroundColor(.textMuted)
+                    if subscriptionManager.isFetchingProducts {
+                        HStack(spacing: 12) {
+                            ProgressView()
+                            Text("正在加载订阅方案")
+                                .font(.caption)
+                                .foregroundColor(.textSecondary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(16)
+                        .background(
+                            RoundedRectangle(cornerRadius: 18)
+                                .fill(Color.backgroundCard)
+                        )
+                    } else {
+                        EmptyProductsCard(
+                            message: subscriptionManager.lastError ?? "暂时无法获取订阅方案",
+                            onRetry: {
+                                Task { await subscriptionManager.refresh() }
+                            }
+                        )
+                    }
                 }
             } else {
                 ForEach(subscriptionManager.products, id: \.id) { product in
@@ -224,13 +240,6 @@ struct VIPSubscriptionView: View {
     private func isFeaturedProduct(_ product: Product) -> Bool {
         let id = product.id.lowercased()
         return id.contains("year") || id.contains("annual")
-    }
-
-    private var fallbackPlans: [FallbackPlan] {
-        [
-            FallbackPlan(title: "年度订阅", subtitle: "推荐方案 · 更划算", price: "¥ -- / 年", isFeatured: true),
-            FallbackPlan(title: "月度订阅", subtitle: "灵活订阅", price: "¥ -- / 月", isFeatured: false)
-        ]
     }
 
     private func openManageSubscriptions() {
@@ -365,53 +374,64 @@ private struct ProductCard: View {
     }
 }
 
-private struct FallbackPlan: Identifiable {
-    let id = UUID()
-    let title: String
-    let subtitle: String
-    let price: String
-    let isFeatured: Bool
+private struct EmptyProductsCard: View {
+    let message: String
+    let onRetry: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("订阅方案未加载")
+                .font(.headline)
+                .foregroundColor(.textPrimary)
+
+            Text(message)
+                .font(.caption)
+                .foregroundColor(.textSecondary)
+
+            Button("重新加载", action: onRetry)
+                .font(.subheadline.weight(.semibold))
+                .foregroundColor(.primaryAmber)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 18)
+                .fill(Color.backgroundCard)
+        )
+    }
 }
 
-private struct FallbackPlanCard: View {
-    let plan: FallbackPlan
-    let isLoading: Bool
-
+private struct DefaultPlanCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(plan.title)
+                    Text("年度订阅")
                         .font(.headline)
                         .foregroundColor(.textPrimary)
 
-                    Text(plan.subtitle)
+                    Text("默认方案 · 更划算")
                         .font(.caption)
                         .foregroundColor(.textSecondary)
                 }
 
                 Spacer()
 
-                Text(plan.price)
+                Text("¥ -- / 年")
                     .font(.headline.weight(.semibold))
                     .foregroundColor(.textPrimary)
             }
 
             Button(action: {}) {
-                Text(isLoading ? "处理中..." : "立即订阅")
+                Text("立即订阅")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundColor(plan.isFeatured ? .inkDark : .textPrimary)
+                    .foregroundColor(.inkDark)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
-                    .background {
-                        if plan.isFeatured {
-                            Capsule()
-                                .fill(LinearGradient.goldGradient)
-                        } else {
-                            Capsule()
-                                .fill(Color.backgroundSecondary)
-                        }
-                    }
+                    .background(
+                        Capsule()
+                            .fill(LinearGradient.goldGradient)
+                    )
             }
             .buttonStyle(.plain)
             .disabled(true)
@@ -422,7 +442,7 @@ private struct FallbackPlanCard: View {
                 .fill(Color.backgroundCard)
                 .overlay(
                     RoundedRectangle(cornerRadius: 20)
-                        .stroke(plan.isFeatured ? Color.primaryAmber.opacity(0.55) : Color.white.opacity(0.06), lineWidth: 1)
+                        .stroke(Color.primaryAmber.opacity(0.55), lineWidth: 1)
                 )
         )
     }

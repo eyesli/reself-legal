@@ -214,4 +214,5 @@ private enum ModeSegment: String, Hashable, CaseIterable {
 #Preview {
     ContentView()
         .environmentObject(AppState())
+        .environmentObject(SubscriptionManager())
 }

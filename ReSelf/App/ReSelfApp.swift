@@ -12,6 +12,7 @@ import UIKit
 @main
 struct ReSelfApp: App {
     @StateObject private var appState = AppState()
+    @StateObject private var subscriptionManager = SubscriptionManager()
     @State private var isUnlocked = false
     @State private var showOnboarding = false
     
@@ -45,6 +46,7 @@ struct ReSelfApp: App {
                 } else {
                     ContentView()
                         .environmentObject(appState)
+                        .environmentObject(subscriptionManager)
                 }
             }
             .onAppear {

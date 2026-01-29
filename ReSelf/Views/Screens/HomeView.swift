@@ -581,6 +581,7 @@ struct TimerCard: View {
                     )
                     .frame(width: achievementDetailWidth, alignment: .leading)
                     .padding(.top, 6)
+                    .offset(x: 28)
                 }
                 
                 HStack(spacing: 10) {

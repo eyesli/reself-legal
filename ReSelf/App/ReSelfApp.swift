@@ -13,7 +13,6 @@ import UIKit
 struct ReSelfApp: App {
     @StateObject private var appState = AppState()
     @StateObject private var subscriptionManager = SubscriptionManager()
-    @State private var isUnlocked = false
     @State private var showOnboarding = false
     
     var sharedModelContainer: ModelContainer = {
@@ -39,9 +38,7 @@ struct ReSelfApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if !isUnlocked && appState.isBiometricEnabled {
-                    LockScreenView(isUnlocked: $isUnlocked)
-                } else if showOnboarding {
+                if showOnboarding {
                     OnboardingView(showOnboarding: $showOnboarding)
                 } else {
                     ContentView()
@@ -51,9 +48,6 @@ struct ReSelfApp: App {
             }
             .onAppear {
                 checkFirstLaunch()
-                if !appState.isBiometricEnabled {
-                    isUnlocked = true
-                }
             }
         }
         .modelContainer(sharedModelContainer)

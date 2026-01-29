@@ -18,7 +18,7 @@ struct PersonalCenterView: View {
     @State private var showPaywall = false
     @State private var showOnboarding = false
     @State private var showSubscriptionSheet = false
-    @State private var showAccountSheet = false
+    private let vipEntryEnabled = false
     private let dividerInset: CGFloat = 52
     
     var body: some View {
@@ -28,23 +28,24 @@ struct PersonalCenterView: View {
                 
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(spacing: 18) {
-                        vipMemberCard
-                            .padding(.top, 8)
+                        if vipEntryEnabled {
+                            vipMemberCard
+                                .padding(.top, 8)
+                        }
 
                         ProfileHeaderCard(
                             displayName: profileDisplayName,
-                            isLoggedIn: isLoggedIn,
+                            hasProfileName: hasProfileName,
                             currentStreak: appState.currentStreak,
                             bestStreak: appState.bestStreak,
-                            themeColor: appState.themeColor.color,
-                            actionTitle: isLoggedIn ? "账号" : "登录",
-                            onAction: { showAccountSheet = true }
+                            themeColor: Color.primaryCyan
                         )
+                        .padding(.top, vipEntryEnabled ? 0 : 8)
 
-                        vipServiceCard
+                        if vipEntryEnabled {
+                            vipServiceCard
+                        }
                         privacyCard
-                        notificationCard
-                        appearanceCard
                         dataCard
                         aboutCard
                     }
@@ -84,11 +85,6 @@ struct PersonalCenterView: View {
         }
         .sheet(isPresented: $showOnboarding) {
             OnboardingView(showOnboarding: $showOnboarding)
-        }
-        .sheet(isPresented: $showAccountSheet) {
-            NavigationStack {
-                AccountPlaceholderView(isLoggedIn: isLoggedIn)
-            }
         }
     }
 
@@ -215,7 +211,7 @@ struct PersonalCenterView: View {
                     title: "云同步服务",
                     subtitle: isCloudSyncEnabled ? "已开启" : "未开启",
                     isOn: $isCloudSyncEnabled,
-                    tint: appState.themeColor.color
+                    tint: Color.primaryCyan
                 )
             } else {
                 Button(action: { showPaywall = true }) {
@@ -340,24 +336,12 @@ struct PersonalCenterView: View {
         return trimmed?.isEmpty == false ? trimmed : nil
     }
 
-    private var isLoggedIn: Bool {
+    private var hasProfileName: Bool {
         profileDisplayName != nil
     }
 
     private var privacyCard: some View {
         SettingsCard {
-            ToggleMenuRow(
-                icon: BiometricService.shared.biometricIcon,
-                title: BiometricService.shared.biometricTypeName,
-                subtitle: "使用生物识别解锁应用",
-                isOn: $appState.isBiometricEnabled,
-                tint: appState.themeColor.color,
-                isEnabled: BiometricService.shared.isBiometricAvailable
-            )
-
-            Divider()
-                .padding(.leading, dividerInset)
-
             NavigationLink {
                 AppIconSettingsView()
                     .toolbar(.visible, for: .navigationBar)
@@ -372,70 +356,33 @@ struct PersonalCenterView: View {
         }
     }
 
-    private var notificationCard: some View {
-        SettingsCard {
-            ToggleMenuRow(
-                icon: "bell.fill",
-                title: "每日提醒",
-                subtitle: "提醒你记录想法和感受",
-                isOn: $appState.isDailyReminderEnabled,
-                tint: appState.themeColor.color
-            )
-
-            if appState.isDailyReminderEnabled {
-                Divider()
-                    .padding(.leading, dividerInset)
-
-                CompactDatePickerRow(
-                    title: "提醒时间",
-                    selection: $appState.dailyReminderTime,
-                    tint: appState.themeColor.color
-                )
-            }
-        }
-    }
-
-    private var appearanceCard: some View {
-        SettingsCard {
-            NavigationLink {
-                ThemeSettingsView()
-                    .toolbar(.visible, for: .navigationBar)
-            } label: {
-                NavigationMenuRow(
-                    icon: "paintpalette.fill",
-                    title: "主题颜色",
-                    subtitle: appState.themeColor.displayName
-                )
-            }
-            .buttonStyle(.plain)
-        }
-    }
-
     private var dataCard: some View {
         SettingsCard {
-            if subscriptionManager.state.isActive {
-                Button(action: exportData) {
-                    ActionMenuRow(
-                        icon: "square.and.arrow.up.fill",
-                        title: "导出数据",
-                        subtitle: "导出所有记录为 JSON 文件"
-                    )
+            if vipEntryEnabled {
+                if subscriptionManager.state.isActive {
+                    Button(action: exportData) {
+                        ActionMenuRow(
+                            icon: "square.and.arrow.up.fill",
+                            title: "导出数据",
+                            subtitle: "导出所有记录为 JSON 文件"
+                        )
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    Button(action: { showPaywall = true }) {
+                        ActionMenuRow(
+                            icon: "square.and.arrow.up.fill",
+                            title: "导出数据",
+                            subtitle: "VIP 专享",
+                            trailingIcon: "lock.fill"
+                        )
+                    }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
-            } else {
-                Button(action: { showPaywall = true }) {
-                    ActionMenuRow(
-                        icon: "square.and.arrow.up.fill",
-                        title: "导出数据",
-                        subtitle: "VIP 专享",
-                        trailingIcon: "lock.fill"
-                    )
-                }
-                .buttonStyle(.plain)
-            }
 
-            Divider()
-                .padding(.leading, dividerInset)
+                Divider()
+                    .padding(.leading, dividerInset)
+            }
 
             Button(action: { showResetAlert = true }) {
                 ActionMenuRow(
@@ -506,12 +453,10 @@ struct PersonalCenterView: View {
 
 private struct ProfileHeaderCard: View {
     let displayName: String?
-    let isLoggedIn: Bool
+    let hasProfileName: Bool
     let currentStreak: Int
     let bestStreak: Int
     let themeColor: Color
-    let actionTitle: String
-    let onAction: () -> Void
     
     var body: some View {
         VStack(spacing: 16) {
@@ -535,34 +480,16 @@ private struct ProfileHeaderCard: View {
                         .font(.headline)
                         .foregroundColor(.textSecondary)
 
-                    Text(displayName ?? "未登录")
+                    Text(displayName ?? "未设置昵称")
                         .font(.title3.weight(.semibold))
                         .foregroundColor(.textPrimary)
 
-                    Text(isLoggedIn ? "账号已绑定，可云同步" : "登录后可同步数据与订阅")
+                    Text(hasProfileName ? "已设置昵称，记录更清晰" : "设置昵称，让记录更有温度")
                         .font(.caption)
                         .foregroundColor(.textMuted)
                 }
 
                 Spacer(minLength: 0)
-
-                Button(action: onAction) {
-                    Text(actionTitle)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundColor(.inkDark)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 8)
-                        .background {
-                            if isLoggedIn {
-                                Capsule()
-                                    .fill(Color.backgroundSecondary)
-                            } else {
-                                Capsule()
-                                    .fill(LinearGradient.goldGradient)
-                            }
-                        }
-                }
-                .buttonStyle(.plain)
             }
 
             HStack(spacing: 12) {
@@ -631,45 +558,6 @@ private struct ProfileStatBadge: View {
             RoundedRectangle(cornerRadius: 16)
                 .fill(color.opacity(0.16))
         )
-    }
-}
-
-private struct AccountPlaceholderView: View {
-    let isLoggedIn: Bool
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        ZStack {
-            Color.backgroundDark.ignoresSafeArea()
-
-            VStack(spacing: 18) {
-                Image(systemName: "person.crop.circle.fill")
-                    .font(.system(size: 56))
-                    .foregroundStyle(LinearGradient.goldGradient)
-
-                Text(isLoggedIn ? "账号管理" : "登录账户")
-                    .font(.title3.weight(.semibold))
-                    .foregroundColor(.textPrimary)
-
-                Text(isLoggedIn ? "这里将展示你的账户信息与同步状态。" : "登录后可开启云同步与订阅权益。")
-                    .font(.caption)
-                    .foregroundColor(.textSecondary)
-                    .multilineTextAlignment(.center)
-
-                Button("知道了") { dismiss() }
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundColor(.inkDark)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 10)
-                    .background(
-                        Capsule()
-                            .fill(LinearGradient.goldGradient)
-                    )
-            }
-            .padding(24)
-        }
-        .navigationTitle("账户")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -867,44 +755,6 @@ struct AppIconSettingsView: View {
         .scrollContentBackground(.hidden)
         .background(Color.backgroundDark)
         .navigationTitle("应用图标")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.visible, for: .navigationBar)
-    }
-}
-
-// MARK: - Theme Settings View
-
-struct ThemeSettingsView: View {
-    @EnvironmentObject var appState: AppState
-    
-    var body: some View {
-        List {
-            Section {
-                ForEach(ThemeColor.allCases, id: \.rawValue) { theme in
-                    Button(action: { appState.themeColor = theme }) {
-                        HStack(spacing: 16) {
-                            Circle()
-                                .fill(theme.color)
-                                .frame(width: 30, height: 30)
-                            
-                            Text(theme.displayName)
-                                .foregroundColor(.textPrimary)
-                            
-                            Spacer()
-                            
-                            if appState.themeColor == theme {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .foregroundColor(theme.color)
-                            }
-                        }
-                    }
-                }
-            }
-            .listRowBackground(Color.backgroundCard)
-        }
-        .scrollContentBackground(.hidden)
-        .background(Color.backgroundDark)
-        .navigationTitle("主题颜色")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
     }

@@ -19,7 +19,7 @@ struct NotificationsView: View {
         List {
             Section {
                 ForEach(items) { item in
-                    NotificationRow(item: item, themeColor: appState.themeColor.color)
+                    NotificationRow(item: item)
                         .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
@@ -69,7 +69,6 @@ struct NotificationsView: View {
 
 private struct NotificationRow: View {
     let item: NotificationItem
-    let themeColor: Color
     
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -91,7 +90,7 @@ private struct NotificationRow: View {
                     
                     if item.isUnread {
                         Circle()
-                            .fill(themeColor)
+                            .fill(Color.primaryCyan)
                             .frame(width: 6, height: 6)
                     }
                 }

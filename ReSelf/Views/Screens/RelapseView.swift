@@ -134,7 +134,7 @@ struct RelapseView: View {
                 .frame(width: 56, height: 56)
                 .background(
                     Circle()
-                        .fill(appState.themeColor.color)
+                        .fill(Color.primaryCyan)
                 )
                 .shadow(color: Color.black.opacity(0.2), radius: 12, x: 0, y: 8)
         }

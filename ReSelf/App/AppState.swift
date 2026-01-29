@@ -32,45 +32,11 @@ class AppState: ObservableObject {
     /// 开始日期
     @Published var startDate: Date = Date()
     
-    /// 是否启用生物识别
-    @Published var isBiometricEnabled: Bool {
-        didSet {
-            UserDefaults.standard.set(isBiometricEnabled, forKey: "isBiometricEnabled")
-        }
-    }
-    
     /// 应用图标样式
     @Published var appIconStyle: AppIconStyle {
         didSet {
             UserDefaults.standard.set(appIconStyle.rawValue, forKey: "appIconStyle")
             updateAppIcon()
-        }
-    }
-    
-    /// 每日提醒时间
-    @Published var dailyReminderTime: Date {
-        didSet {
-            UserDefaults.standard.set(dailyReminderTime, forKey: "dailyReminderTime")
-            scheduleDailyReminder()
-        }
-    }
-    
-    /// 是否启用每日提醒
-    @Published var isDailyReminderEnabled: Bool {
-        didSet {
-            UserDefaults.standard.set(isDailyReminderEnabled, forKey: "isDailyReminderEnabled")
-            if isDailyReminderEnabled {
-                scheduleDailyReminder()
-            } else {
-                cancelDailyReminder()
-            }
-        }
-    }
-    
-    /// 主题颜色
-    @Published var themeColor: ThemeColor {
-        didSet {
-            UserDefaults.standard.set(themeColor.rawValue, forKey: "themeColor")
         }
     }
 
@@ -89,17 +55,8 @@ class AppState: ObservableObject {
     
     init() {
         // 从 UserDefaults 加载设置
-        self.isBiometricEnabled = UserDefaults.standard.bool(forKey: "isBiometricEnabled")
-        
         let iconRawValue = UserDefaults.standard.string(forKey: "appIconStyle") ?? AppIconStyle.default.rawValue
         self.appIconStyle = AppIconStyle(rawValue: iconRawValue) ?? .default
-        
-        self.dailyReminderTime = UserDefaults.standard.object(forKey: "dailyReminderTime") as? Date ?? Calendar.current.date(bySettingHour: 21, minute: 0, second: 0, of: Date())!
-        
-        self.isDailyReminderEnabled = UserDefaults.standard.bool(forKey: "isDailyReminderEnabled")
-        
-        let themeRawValue = UserDefaults.standard.string(forKey: "themeColor") ?? ThemeColor.cyan.rawValue
-        self.themeColor = ThemeColor(rawValue: themeRawValue) ?? .cyan
         
         // 加载开始日期
         if let savedStartDate = UserDefaults.standard.object(forKey: "streakStartDate") as? Date {
@@ -160,16 +117,6 @@ class AppState: ObservableObject {
             }
         }
     }
-    
-    /// 安排每日提醒
-    private func scheduleDailyReminder() {
-        NotificationService.shared.scheduleDailyReminder(at: dailyReminderTime)
-    }
-    
-    /// 取消每日提醒
-    private func cancelDailyReminder() {
-        NotificationService.shared.cancelDailyReminder()
-    }
 }
 
 // MARK: - Enums
@@ -195,34 +142,6 @@ enum AppIconStyle: String, CaseIterable {
         case .calendar: return "calendar"
         case .notes: return "note.text"
         case .health: return "heart.fill"
-        }
-    }
-}
-
-enum ThemeColor: String, CaseIterable {
-    case cyan = "cyan"
-    case green = "green"
-    case purple = "purple"
-    case orange = "orange"
-    case blue = "blue"
-    
-    var color: Color {
-        switch self {
-        case .cyan: return Color.adaptive(light: "56AB91", dark: "6FC1A8")
-        case .green: return Color.adaptive(light: "358F80", dark: "4FA698")
-        case .purple: return Color.adaptive(light: "8B7ED1", dark: "A899E4")
-        case .orange: return Color.adaptive(light: "D4A373", dark: "E0B98E")
-        case .blue: return Color.adaptive(light: "4C6FFF", dark: "7B8DFF")
-        }
-    }
-    
-    var displayName: String {
-        switch self {
-        case .cyan: return "极光青"
-        case .green: return "森林绿"
-        case .purple: return "梦幻紫"
-        case .orange: return "活力橙"
-        case .blue: return "天空蓝"
         }
     }
 }

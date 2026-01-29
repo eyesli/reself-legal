@@ -26,7 +26,7 @@ struct ContentView: View {
                 }
             }
         }
-        .tint(appState.themeColor.color)
+        .tint(Color.primaryCyan)
         .onChange(of: appState.appMode) { _, mode in
             if mode == .standard {
                 appState.selectedTab = .home

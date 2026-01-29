@@ -106,7 +106,7 @@ struct HomeView: View {
                 TimerCard(
                     startDate: appState.startDate,
                     currentTime: currentTime,
-                    themeColor: appState.themeColor.color,
+                    themeColor: Color.primaryCyan,
                     currentStreak: appState.currentStreak,
                     bestStreak: appState.bestStreak
                 )
@@ -128,7 +128,7 @@ struct HomeView: View {
                         .foregroundColor(.inkDark)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
-                        .background(appState.themeColor.color.opacity(0.78))
+                        .background(Color.primaryCyan.opacity(0.78))
                         .clipShape(Capsule())
                     }
                     .buttonStyle(BounceButtonStyle())
@@ -148,7 +148,7 @@ struct HomeView: View {
                         .foregroundColor(.inkDark)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
-                        .background(appState.themeColor.color.opacity(0.78))
+                        .background(Color.primaryCyan.opacity(0.78))
                         .clipShape(Capsule())
                     }
                     .buttonStyle(BounceButtonStyle())
@@ -203,7 +203,7 @@ struct HomeView: View {
     
     private func recordsTabItem(_ tab: RecordsTab) -> some View {
         let isSelected = recordsTab == tab
-        let activeColor = tab == .relapse ? Color.warning : appState.themeColor.color
+        let activeColor = tab == .relapse ? Color.warning : Color.primaryCyan
         let foreground = isSelected ? activeColor : Color.textSecondary
         
         return Button {
@@ -241,7 +241,7 @@ struct HomeView: View {
                 icon: "book.fill",
                 title: "日记",
                 actionTitle: "写日记",
-                themeColor: appState.themeColor.color,
+                themeColor: Color.primaryCyan,
                 action: { showNewEntrySheet = true }
             )
             
@@ -291,7 +291,7 @@ struct HomeView: View {
                 .padding(.vertical, 12)
                 .background(
                     Capsule()
-                        .fill(appState.themeColor.color)
+                        .fill(Color.primaryCyan)
                 )
             }
             .buttonStyle(.plain)
@@ -303,7 +303,7 @@ struct HomeView: View {
                 .fill(Color.backgroundCard)
                 .overlay(
                     RoundedRectangle(cornerRadius: 20)
-                        .stroke(appState.themeColor.color.opacity(0.25), lineWidth: 1)
+                        .stroke(Color.primaryCyan.opacity(0.25), lineWidth: 1)
                 )
         )
     }

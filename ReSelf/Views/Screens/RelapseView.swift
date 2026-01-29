@@ -36,6 +36,15 @@ struct RelapseView: View {
         .sheet(isPresented: $showRecordSheet) {
             RelapseRecordSheet(isPresented: $showRecordSheet) { relapse in
                 modelContext.insert(relapse)
+                appState.resetStreak()
+                let descriptor = FetchDescriptor<Relapse>()
+                if let items = try? modelContext.fetch(descriptor) {
+                    _ = AchievementService.updateAfterRelapse(
+                        relapseCount: items.count,
+                        currentStreak: appState.currentStreak,
+                        in: modelContext
+                    )
+                }
             }
         }
     }

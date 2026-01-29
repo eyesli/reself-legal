@@ -7,10 +7,13 @@
 
 import SwiftUI
 import SwiftData
+import StoreKit
 
 struct PersonalCenterView: View {
     @EnvironmentObject var appState: AppState
     @EnvironmentObject var subscriptionManager: SubscriptionManager
+    @EnvironmentObject var supporterManager: SupporterManager
+    @Environment(\.modelContext) private var modelContext
     @Query private var userSettings: [UserSettings]
     @AppStorage("cloudSyncEnabled") private var isCloudSyncEnabled = false
     @State private var showExportAlert = false
@@ -18,6 +21,7 @@ struct PersonalCenterView: View {
     @State private var showPaywall = false
     @State private var showOnboarding = false
     @State private var showSubscriptionSheet = false
+    @State private var showNicknameEditor = false
     private let vipEntryEnabled = false
     private let dividerInset: CGFloat = 52
     
@@ -42,10 +46,13 @@ struct PersonalCenterView: View {
                         )
                         .padding(.top, vipEntryEnabled ? 0 : 8)
 
+                        profileCard
+
                         if vipEntryEnabled {
                             vipServiceCard
                         }
                         dataCard
+                        supporterCard
                         aboutCard
                     }
                     .padding(.horizontal, 16)
@@ -84,6 +91,11 @@ struct PersonalCenterView: View {
         }
         .sheet(isPresented: $showOnboarding) {
             OnboardingView(showOnboarding: $showOnboarding)
+        }
+        .sheet(isPresented: $showNicknameEditor) {
+            NavigationStack {
+                NicknameEditorSheet(settings: userSettings.first)
+            }
         }
     }
 
@@ -339,6 +351,20 @@ struct PersonalCenterView: View {
         profileDisplayName != nil
     }
 
+    private var profileCard: some View {
+        SettingsCard {
+            Button(action: { showNicknameEditor = true }) {
+                ActionMenuRow(
+                    icon: "person.fill",
+                    title: "昵称",
+                    subtitle: profileDisplayName ?? "未设置",
+                    trailingIcon: "chevron.right"
+                )
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
 
     private var dataCard: some View {
         SettingsCard {
@@ -419,6 +445,63 @@ struct PersonalCenterView: View {
                 )
             }
             .buttonStyle(.plain)
+        }
+    }
+
+    private var supporterCard: some View {
+        VStack(spacing: 12) {
+            Text("支持 ReSelf")
+                .font(.headline.weight(.semibold))
+                .foregroundColor(.textPrimary)
+
+            Text("你的支持可以让我们持续维护与优化")
+                .font(.caption)
+                .foregroundColor(.textSecondary)
+
+            Button(action: {
+                Task { await supporterManager.purchase() }
+            }) {
+                HStack(spacing: 8) {
+                    Image(systemName: "heart.fill")
+                        .font(.system(size: 14, weight: .semibold))
+                    Text(supporterManager.product?.displayPrice ?? "打赏支持")
+                        .font(.subheadline.weight(.semibold))
+                }
+                .foregroundColor(.inkDark)
+                .padding(.horizontal, 24)
+                .padding(.vertical, 12)
+                .background(
+                    Capsule()
+                        .fill(LinearGradient.primaryGradient)
+                )
+            }
+            .buttonStyle(.plain)
+            .disabled(supporterManager.isLoading)
+
+            if let message = supporterManager.lastPurchaseMessage {
+                Text(message)
+                    .font(.caption2)
+                    .foregroundColor(.textMuted)
+            }
+
+            if let error = supporterManager.lastError {
+                Text(error)
+                    .font(.caption2)
+                    .foregroundColor(.error)
+            }
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity)
+        .background(
+            RoundedRectangle(cornerRadius: 20)
+                .fill(Color.backgroundCard)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 20)
+                        .stroke(Color.primaryCyan.opacity(0.2), lineWidth: 1)
+                )
+        )
+        .task {
+            await supporterManager.loadProduct()
         }
     }
     
@@ -695,6 +778,12 @@ struct SettingRow: View {
 // MARK: - About View
 
 struct AboutView: View {
+    @EnvironmentObject var appState: AppState
+#if DEBUG
+    @State private var debugTapCount = 0
+    @State private var showDebugStreakAdjuster = false
+#endif
+
     var body: some View {
         ScrollView {
             VStack(spacing: 32) {
@@ -715,6 +804,15 @@ struct AboutView: View {
                     Text("版本 1.0.0")
                         .font(.caption)
                         .foregroundColor(.textMuted)
+#if DEBUG
+                        .onTapGesture {
+                            debugTapCount += 1
+                            if debugTapCount >= 5 {
+                                debugTapCount = 0
+                                showDebugStreakAdjuster = true
+                            }
+                        }
+#endif
                 }
                 .padding(.top, 40)
                 
@@ -744,12 +842,155 @@ struct AboutView: View {
                 Spacer(minLength: 50)
             }
         }
+#if DEBUG
+        .sheet(isPresented: $showDebugStreakAdjuster) {
+            DebugStreakAdjuster()
+                .environmentObject(appState)
+        }
+#endif
         .background(Color.backgroundDark)
         .navigationTitle("关于")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
     }
 }
+
+private struct NicknameEditorSheet: View {
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
+    let settings: UserSettings?
+    @State private var nickname: String
+
+    init(settings: UserSettings?) {
+        self.settings = settings
+        _nickname = State(initialValue: settings?.username ?? "")
+    }
+
+    private var trimmedName: String {
+        nickname.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    var body: some View {
+        VStack(spacing: 20) {
+            VStack(spacing: 8) {
+                Text("设置昵称")
+                    .font(.headline)
+                    .foregroundColor(.textPrimary)
+
+                Text("用于个人中心展示，后续登录可同步")
+                    .font(.caption)
+                    .foregroundColor(.textSecondary)
+            }
+
+            TextField("输入昵称", text: $nickname)
+                .textInputAutocapitalization(.never)
+                .disableAutocorrection(true)
+                .padding(12)
+                .background(
+                    RoundedRectangle(cornerRadius: 12)
+                        .fill(Color.backgroundSecondary)
+                )
+                .padding(.horizontal, 16)
+
+            Spacer()
+        }
+        .padding(.top, 24)
+        .background(Color.backgroundDark.ignoresSafeArea())
+        .navigationTitle("昵称")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button("取消") { dismiss() }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("保存") { saveNickname() }
+                    .disabled(trimmedName.isEmpty)
+            }
+        }
+    }
+
+    private func saveNickname() {
+        let value = trimmedName
+        if let settings = settings {
+            settings.username = value
+            settings.updatedAt = Date()
+        } else {
+            let newSettings = UserSettings(username: value)
+            modelContext.insert(newSettings)
+        }
+        dismiss()
+    }
+}
+
+#if DEBUG
+private struct DebugStreakAdjuster: View {
+    @EnvironmentObject var appState: AppState
+    @Environment(\.dismiss) private var dismiss
+    @State private var days: Int = 0
+
+    private let maxDays = 365
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 20) {
+                VStack(spacing: 8) {
+                    Text("测试：坚持天数")
+                        .font(.headline)
+                        .foregroundColor(.textPrimary)
+
+                    Text("\(days) 天")
+                        .font(.system(size: 36, weight: .bold, design: .rounded))
+                        .foregroundColor(.textPrimary)
+                }
+                .padding(.top, 16)
+
+                Slider(value: Binding(
+                    get: { Double(days) },
+                    set: { days = Int($0.rounded()) }
+                ), in: 0...Double(maxDays), step: 1)
+                .tint(.primaryCyan)
+
+                HStack(spacing: 12) {
+                    Button("重置为 0 天") {
+                        days = 0
+                        applyDays()
+                    }
+                    .buttonStyle(.bordered)
+
+                    Button("应用") {
+                        applyDays()
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.primaryCyan)
+                }
+
+                Text("提示：该功能仅在 DEBUG 可用")
+                    .font(.caption)
+                    .foregroundColor(.textMuted)
+
+                Spacer()
+            }
+            .padding(24)
+            .background(Color.backgroundDark.ignoresSafeArea())
+            .navigationTitle("手动调整")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("完成") { dismiss() }
+                }
+            }
+        }
+        .onAppear {
+            days = appState.currentStreak
+        }
+    }
+
+    private func applyDays() {
+        let targetDate = Calendar.current.date(byAdding: .day, value: -days, to: Date()) ?? Date()
+        appState.setStartDate(targetDate)
+    }
+}
+#endif
 
 struct FeatureItem: View {
     let icon: String
@@ -896,4 +1137,5 @@ struct OnboardingPage: View {
     PersonalCenterView()
         .environmentObject(AppState())
         .environmentObject(SubscriptionManager())
+        .environmentObject(SupporterManager())
 }

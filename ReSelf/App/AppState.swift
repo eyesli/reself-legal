@@ -94,5 +94,12 @@ class AppState: ObservableObject {
         UserDefaults.standard.set(startDate, forKey: "streakStartDate")
         updateCurrentStreak()
     }
+
+    /// 手动设置开始日期（用于测试）
+    func setStartDate(_ date: Date) {
+        startDate = date
+        UserDefaults.standard.set(startDate, forKey: "streakStartDate")
+        updateCurrentStreak()
+    }
     
 }

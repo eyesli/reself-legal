@@ -76,14 +76,14 @@ extension Color {
     static let primaryAmber = Color.adaptive(light: "3FA296", dark: "7AD8CB")
     
     // 背景色
-    static let backgroundDark = Color.adaptive(light: "F7F8F6", dark: "0F1514")
-    static let backgroundCard = Color.adaptive(light: "FFFFFF", dark: "1A2321")
-    static let backgroundSecondary = Color.adaptive(light: "EEF1EF", dark: "232E2C")
+    static let backgroundDark = Color.adaptive(light: "F7F8F6", dark: "0B0B0B")
+    static let backgroundCard = Color.adaptive(light: "FFFFFF", dark: "151515")
+    static let backgroundSecondary = Color.adaptive(light: "EEF1EF", dark: "1F1F1F")
     
     // 文字色
-    static let textPrimary = Color.adaptive(light: "1F2A26", dark: "E9ECEB")
-    static let textSecondary = Color.adaptive(light: "60706B", dark: "9AA6A3")
-    static let textMuted = Color.adaptive(light: "7A8884", dark: "788582")
+    static let textPrimary = Color.adaptive(light: "1F2A26", dark: "F2F2F2")
+    static let textSecondary = Color.adaptive(light: "60706B", dark: "B5B5B5")
+    static let textMuted = Color.adaptive(light: "7A8884", dark: "8D8D8D")
     
     // 强对比色（用于亮色按钮上的文字等）
     static let inkDark = Color(hex: "0B0E1A")

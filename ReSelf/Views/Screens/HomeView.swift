@@ -64,9 +64,18 @@ struct HomeView: View {
     private func handleRelapse(_ relapse: Relapse) {
         // 保存复发记录
         modelContext.insert(relapse)
-        
+
         // 重置计时器
         appState.resetStreak()
+
+        let descriptor = FetchDescriptor<Relapse>()
+        if let items = try? modelContext.fetch(descriptor) {
+            _ = AchievementService.updateAfterRelapse(
+                relapseCount: items.count,
+                currentStreak: appState.currentStreak,
+                in: modelContext
+            )
+        }
         
         // 触觉反馈
         HapticService.shared.relapseRecorded()
@@ -489,6 +498,7 @@ struct TimerCard: View {
     let themeColor: Color
     let currentStreak: Int
     let bestStreak: Int
+    private let achievementDetailWidth: CGFloat = 140
     
     private var timeInterval: TimeInterval {
         currentTime.timeIntervalSince(startDate)
@@ -569,7 +579,7 @@ struct TimerCard: View {
                         subtitle: milestoneSubtitle,
                         tint: Color.primaryGreen
                     )
-                    .frame(width: 140, alignment: .leading)
+                    .frame(width: achievementDetailWidth, alignment: .leading)
                     .padding(.top, 6)
                 }
                 
@@ -586,14 +596,14 @@ struct TimerCard: View {
                         icon: "flame.fill",
                         title: "当前连续",
                         value: "\(currentStreak)天",
-                        tint: themeColor
+                        tint: .error
                     )
                     
                     AchievementInline(
                         icon: "crown.fill",
                         title: "历史最佳",
                         value: "\(bestStreak)天",
-                        tint: Color.primaryAmber
+                        tint: .gold
                     )
                 }
                 .padding(.top, 8)
@@ -615,12 +625,12 @@ struct TimerCard: View {
         .overlay(alignment: .topLeading) {
             ZStack {
                 Circle()
-                    .fill(Color.warning.opacity(0.18))
+                    .fill(Color.primaryCyan.opacity(0.18))
                     .frame(width: 28, height: 28)
                 
-                Image(systemName: "flame.fill")
+                Image(systemName: "clock.fill")
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(.warning)
+                    .foregroundColor(.primaryCyan)
             }
             .padding(.leading, 24)
             .padding(.top, 22)
@@ -882,9 +892,8 @@ struct StatItem: View {
 // MARK: - Daily Motivation Card
 
 struct DailyMotivationCard: View {
-    @State private var card = MotivationCard.randomCard()
-    
     var body: some View {
+        let card = MotivationCard.dailyCard()
         VStack(alignment: .leading, spacing: 16) {
             HStack {
                 Image(systemName: "quote.opening")

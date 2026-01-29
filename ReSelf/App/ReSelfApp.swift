@@ -13,6 +13,7 @@ import UIKit
 struct ReSelfApp: App {
     @StateObject private var appState = AppState()
     @StateObject private var subscriptionManager = SubscriptionManager()
+    @StateObject private var supporterManager = SupporterManager()
     @State private var showOnboarding = false
     
     var sharedModelContainer: ModelContainer = {
@@ -44,6 +45,7 @@ struct ReSelfApp: App {
                     ContentView()
                         .environmentObject(appState)
                         .environmentObject(subscriptionManager)
+                        .environmentObject(supporterManager)
                 }
             }
             .onAppear {

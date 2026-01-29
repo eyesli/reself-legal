@@ -7,9 +7,11 @@
 
 import SwiftUI
 import Combine
+import SwiftData
 
 struct ToolboxView: View {
     @EnvironmentObject var appState: AppState
+    @Environment(\.modelContext) private var modelContext
     @State private var showBreathingGuide = false
     @State private var showMotivationCards = false
     @State private var showEmergencyContact = false
@@ -88,6 +90,9 @@ struct ToolboxView: View {
             .scrollBounceBehavior(.basedOnSize, axes: .vertical)
             .background(Color.backgroundDark)
             .navigationTitle("工具箱")
+        }
+        .onAppear {
+            _ = AchievementService.markToolboxUsed(in: modelContext)
         }
         .fullScreenCover(isPresented: $showBreathingGuide) {
             BreathingGuideView(isPresented: $showBreathingGuide)
@@ -374,6 +379,7 @@ struct ActivityItem: View {
 
 struct BreathingGuideView: View {
     @Binding var isPresented: Bool
+    @Environment(\.modelContext) private var modelContext
     
     @State private var phase: BreathingPhase = .inhale
     @State private var scale: CGFloat = 0.6
@@ -491,6 +497,7 @@ struct BreathingGuideView: View {
                 phase = .inhale
                 countdown = 4
                 cycleCount += 1
+                _ = AchievementService.incrementBreathingCycle(in: modelContext)
                 withAnimation(.easeInOut(duration: 4)) {
                     scale = 1.0
                 }

@@ -435,6 +435,11 @@ struct JournalEditorSheet: View {
             )
             modelContext.insert(newEntry)
         }
+
+        let descriptor = FetchDescriptor<JournalEntry>(sortBy: [SortDescriptor(\.date, order: .reverse)])
+        if let entries = try? modelContext.fetch(descriptor) {
+            _ = AchievementService.updateAfterJournalSave(entries: entries, in: modelContext)
+        }
         
         dismiss()
     }

@@ -12,6 +12,8 @@ struct AchievementsView: View {
     @EnvironmentObject var appState: AppState
     @Environment(\.modelContext) private var modelContext
     @Query private var achievements: [Achievement]
+    @Query(sort: \JournalEntry.date, order: .reverse) private var journalEntries: [JournalEntry]
+    @Query(sort: \Relapse.date, order: .reverse) private var relapses: [Relapse]
     
     @State private var selectedCategory: AchievementCategory = .milestone
     @State private var showUnlockAnimation = false
@@ -105,30 +107,46 @@ struct AchievementsView: View {
     }
     
     private func checkAndUnlockAchievements() {
+        var newlyUnlocked: [AchievementType] = []
         // 检查时间里程碑成就
         for type in AchievementType.milestoneAchievements {
             if let requiredDays = type.requiredDays,
                appState.currentStreak >= requiredDays,
                !isUnlocked(type) {
-                unlockAchievement(type)
+                if unlockAchievement(type) {
+                    newlyUnlocked.append(type)
+                }
             }
+        }
+
+        // 行为成就
+        let behaviorUnlocked = AchievementService.updateBehaviorAchievements(
+            entries: journalEntries,
+            relapses: relapses,
+            currentStreak: appState.currentStreak,
+            in: modelContext
+        )
+        newlyUnlocked.append(contentsOf: behaviorUnlocked)
+
+        if let first = newlyUnlocked.first {
+            unlockedAchievement = first
+            showUnlockAnimation = true
+            HapticService.shared.achievementUnlocked()
         }
     }
     
-    private func unlockAchievement(_ type: AchievementType) {
+    private func unlockAchievement(_ type: AchievementType) -> Bool {
         // 查找或创建成就记录
         if let existing = achievements.first(where: { $0.type == type.rawValue }) {
+            let wasUnlocked = existing.isUnlocked
             existing.unlock()
+            return !wasUnlocked
         } else {
             let achievement = Achievement(type: type.rawValue)
             achievement.unlock()
             modelContext.insert(achievement)
+            return true
         }
-        
-        // 显示解锁动画
-        unlockedAchievement = type
-        showUnlockAnimation = true
-        HapticService.shared.achievementUnlocked()
     }
 }
 

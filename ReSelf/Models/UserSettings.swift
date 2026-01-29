@@ -87,6 +87,14 @@ extension MotivationCard {
     static func randomCard() -> MotivationCard {
         defaultCards.randomElement() ?? defaultCards[0]
     }
+
+    static func dailyCard(for date: Date = Date()) -> MotivationCard {
+        guard !defaultCards.isEmpty else { return MotivationCard(id: "fallback", title: "", content: "", category: .personal) }
+        let startOfDay = Calendar.current.startOfDay(for: date)
+        let days = Int(startOfDay.timeIntervalSince1970 / 86_400)
+        let index = abs(days) % defaultCards.count
+        return defaultCards[index]
+    }
     
     static func cards(for category: MotivationCategory) -> [MotivationCard] {
         defaultCards.filter { $0.category == category }

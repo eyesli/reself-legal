@@ -24,7 +24,6 @@ struct Constants {
     
     struct StorageKeys {
         static let hasLaunchedBefore = "hasLaunchedBefore"
-        static let appIconStyle = "appIconStyle"
         static let streakStartDate = "streakStartDate"
         static let bestStreak = "bestStreak"
         static let userGoal = "userGoal"

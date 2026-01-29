@@ -10,7 +10,6 @@ import SwiftUI
 struct ContentView: View {
     @EnvironmentObject var appState: AppState
     @State private var selectedRecordsTab: RecordsTab = .journal
-    @State private var isShowingNotifications = false
     
     var body: some View {
         VStack(spacing: 0) {
@@ -31,12 +30,6 @@ struct ContentView: View {
             if mode == .standard {
                 appState.selectedTab = .home
                 selectedRecordsTab = .journal
-            }
-        }
-        .sheet(isPresented: $isShowingNotifications) {
-            NavigationStack {
-                NotificationsView()
-                    .environmentObject(appState)
             }
         }
     }
@@ -107,7 +100,8 @@ struct ContentView: View {
             
             Spacer(minLength: 0)
             
-            modeTopBarTrailing
+            Color.clear
+                .frame(width: 36, height: 36)
         }
         .padding(.horizontal, 16)
         .padding(.bottom, 12)
@@ -124,46 +118,6 @@ struct ContentView: View {
         }
     }
 
-    private var modeTopBarTrailing: some View {
-        Group {
-            if appState.appMode == .standard, appState.selectedTab == .home {
-                notificationButton
-            } else {
-                Color.clear
-                    .frame(width: 36, height: 36)
-            }
-        }
-    }
-    
-    private var notificationButton: some View {
-        Button(action: { isShowingNotifications = true }) {
-            ZStack(alignment: .topTrailing) {
-                Image(systemName: "bell")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundColor(.textPrimary)
-                    .frame(width: 36, height: 36)
-                    .background(
-                        Circle()
-                            .fill(Color.backgroundSecondary)
-                    )
-                    .shadow(color: Color.black.opacity(0.04), radius: 8, x: 0, y: 4)
-                
-                if appState.unreadNotificationCount > 0 {
-                    Circle()
-                        .fill(Color.error)
-                        .frame(width: 8, height: 8)
-                        .overlay(
-                            Circle()
-                                .stroke(Color.backgroundDark, lineWidth: 1.5)
-                        )
-                        .offset(x: 5, y: -4)
-                }
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("消息通知")
-    }
-    
     private var modePicker: some View {
         Picker("首页切换", selection: modeSelection) {
             ForEach(ModeSegment.allCases, id: \.self) { segment in

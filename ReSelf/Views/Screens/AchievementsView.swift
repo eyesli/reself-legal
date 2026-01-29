@@ -208,7 +208,8 @@ struct GrowthTreeDisplay: View {
         guard let nextLevel = level.nextLevel else { return 1.0 }
         let currentMin = level.minDays
         let nextMin = nextLevel.minDays
-        return Double(days - currentMin) / Double(nextMin - currentMin)
+        let value = Double(days - currentMin) / Double(nextMin - currentMin)
+        return min(1.0, max(0.02, value))
     }
 }
 
@@ -301,9 +302,9 @@ struct AchievementCard: View {
                     .font(.caption)
                     .foregroundColor(.textMuted)
                 
-                // 进度条（未解锁时显示）
-                if !isUnlocked && progress > 0 {
-                    ProgressView(value: progress)
+                // 进度条（未解锁时显示，0 天也保留一点进度）
+                if !isUnlocked {
+                    ProgressView(value: max(progress, 0.02))
                         .tint(type.color)
                         .frame(maxWidth: 150)
                 }

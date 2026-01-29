@@ -45,7 +45,6 @@ struct PersonalCenterView: View {
                         if vipEntryEnabled {
                             vipServiceCard
                         }
-                        privacyCard
                         dataCard
                         aboutCard
                     }
@@ -340,21 +339,6 @@ struct PersonalCenterView: View {
         profileDisplayName != nil
     }
 
-    private var privacyCard: some View {
-        SettingsCard {
-            NavigationLink {
-                AppIconSettingsView()
-                    .toolbar(.visible, for: .navigationBar)
-            } label: {
-                NavigationMenuRow(
-                    icon: "app.fill",
-                    title: "应用图标",
-                    subtitle: appState.appIconStyle.displayName
-                )
-            }
-            .buttonStyle(.plain)
-        }
-    }
 
     private var dataCard: some View {
         SettingsCard {
@@ -705,58 +689,6 @@ struct SettingRow: View {
                 }
             }
         }
-    }
-}
-
-// MARK: - App Icon Settings View
-
-struct AppIconSettingsView: View {
-    @EnvironmentObject var appState: AppState
-    
-    var body: some View {
-        List {
-            Section {
-                Text("选择一个图标来伪装应用。其他人看到时不会知道这是什么应用。")
-                    .font(.subheadline)
-                    .foregroundColor(.textSecondary)
-            }
-            .listRowBackground(Color.clear)
-            
-            Section {
-                ForEach(AppIconStyle.allCases, id: \.rawValue) { style in
-                    Button(action: { appState.appIconStyle = style }) {
-                        HStack(spacing: 16) {
-                            // 图标预览
-                            ZStack {
-                                RoundedRectangle(cornerRadius: 12)
-                                    .fill(Color.backgroundSecondary)
-                                    .frame(width: 50, height: 50)
-                                
-                                Image(systemName: style.iconPreview)
-                                    .font(.title2)
-                                    .foregroundColor(.primaryCyan)
-                            }
-                            
-                            Text(style.displayName)
-                                .foregroundColor(.textPrimary)
-                            
-                            Spacer()
-                            
-                            if appState.appIconStyle == style {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .foregroundColor(.primaryCyan)
-                            }
-                        }
-                    }
-                }
-            }
-            .listRowBackground(Color.backgroundCard)
-        }
-        .scrollContentBackground(.hidden)
-        .background(Color.backgroundDark)
-        .navigationTitle("应用图标")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.visible, for: .navigationBar)
     }
 }
 

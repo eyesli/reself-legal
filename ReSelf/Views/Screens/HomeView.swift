@@ -16,7 +16,6 @@ struct HomeView: View {
     @Query(sort: \Relapse.date, order: .reverse) private var relapses: [Relapse]
     
     @State private var showRelapseSheet = false
-    @State private var showMotivationCard = false
     @State private var showNewEntrySheet = false
     @State private var selectedEntry: JournalEntry?
     @State private var relapseTimeRange: TimeRange = .month
@@ -41,9 +40,6 @@ struct HomeView: View {
                 isPresented: $showRelapseSheet,
                 onSave: handleRelapse
             )
-        }
-        .sheet(isPresented: $showMotivationCard) {
-            MotivationCardSheet(isPresented: $showMotivationCard)
         }
         .sheet(isPresented: $showNewEntrySheet) {
             JournalEditorSheet(
@@ -156,7 +152,7 @@ struct HomeView: View {
                 .padding(.horizontal)
                 
                 // 每日激励卡片
-                DailyMotivationCard(onTap: { showMotivationCard = true })
+                DailyMotivationCard()
                     .padding(.horizontal)
             }
             .padding(.top, 0)
@@ -886,49 +882,40 @@ struct StatItem: View {
 // MARK: - Daily Motivation Card
 
 struct DailyMotivationCard: View {
-    let onTap: () -> Void
-    
     @State private var card = MotivationCard.randomCard()
     
     var body: some View {
-        Button(action: onTap) {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack {
-                    Image(systemName: "quote.opening")
-                        .font(.title2)
-                        .foregroundColor(.primaryAmber)
-                    
-                    Spacer()
-                    
-                    Image(systemName: "arrow.up.right")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(.textSecondary)
-                }
-                
-                Text(card.title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundColor(.textSecondary)
-                
-                Text(card.content)
-                    .font(.system(size: 18, weight: .light))
-                    .lineSpacing(6)
-                    .foregroundColor(.textPrimary)
-                    .multilineTextAlignment(.leading)
-                
-                Text("# \(card.category.rawValue)")
-                    .font(.caption.weight(.bold))
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                Image(systemName: "quote.opening")
+                    .font(.title2)
                     .foregroundColor(.primaryAmber)
-                    .padding(.top, 2)
+                
+                Spacer()
             }
-            .padding(24)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 24)
-                    .fill(Color.backgroundCard)
-                    .shadow(color: Color.black.opacity(0.04), radius: 20, x: 0, y: 10)
-            )
+            
+            Text(card.title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundColor(.textSecondary)
+            
+            Text(card.content)
+                .font(.system(size: 18, weight: .light))
+                .lineSpacing(6)
+                .foregroundColor(.textPrimary)
+                .multilineTextAlignment(.leading)
+            
+            Text("# \(card.category.rawValue)")
+                .font(.caption.weight(.bold))
+                .foregroundColor(.primaryAmber)
+                .padding(.top, 2)
         }
-        .buttonStyle(ScaleButtonStyle())
+        .padding(24)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 24)
+                .fill(Color.backgroundCard)
+                .shadow(color: Color.black.opacity(0.04), radius: 20, x: 0, y: 10)
+        )
     }
 }
 
